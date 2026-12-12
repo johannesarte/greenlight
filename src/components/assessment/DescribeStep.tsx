@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, FileText, Loader2, Upload, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,7 @@ export function DescribeStep({
   onVendorDocChange,
   onRead,
   onSkip,
+  onReadingChange,
 }: {
   text: string;
   onTextChange: (text: string) => void;
@@ -48,6 +49,8 @@ export function DescribeStep({
   onVendorDocChange: (doc: VendorDoc | null) => void;
   onRead: (answers: Answers, evidence: Evidence) => void;
   onSkip: () => void;
+  /** Told while the description is being read, so the page can clear the example away. */
+  onReadingChange?: (reading: boolean) => void;
 }) {
   const translate = useServerFn(translateDescription);
   const read = useMutation({
@@ -59,6 +62,8 @@ export function DescribeStep({
     onError: () =>
       toast.error("We couldn't read the description. Please fill in the form instead."),
   });
+  const reading = read.isPending;
+  useEffect(() => onReadingChange?.(reading), [reading, onReadingChange]);
   const fileInput = useRef<HTMLInputElement>(null);
   const open = useMutation({
     mutationFn: async (file: File) => ({ name: file.name, result: await readDocument(file) }),

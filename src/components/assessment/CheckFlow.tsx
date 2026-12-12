@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { DescribeStep, type VendorDoc } from "@/components/assessment/DescribeStep";
+import { ExamplePreview } from "@/components/assessment/ExamplePreview";
 import { FormStep, type FormMode } from "@/components/assessment/FormStep";
 import { ResultView } from "@/components/assessment/ResultView";
 import { guessCountry } from "@/lib/assessment/country";
@@ -23,6 +24,9 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   const [vendorDoc, setVendorDoc] = useState<VendorDoc | null>(null);
   const [answers, setAnswers] = useState<Answers>(emptyAnswers);
   const [evidence, setEvidence] = useState<Evidence>({});
+  // The example stops cycling while the visitor works in the input card.
+  const [typing, setTyping] = useState(false);
+  const [reading, setReading] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>("wizard");
 
   // Pre-fill the country from the browser when the description did not state it. Always editable.
@@ -83,24 +87,35 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
           )}
         >
           {step === "describe" ? (
-            <DescribeStep
-              text={text}
-              onTextChange={setText}
-              vendorDoc={vendorDoc}
-              onVendorDocChange={setVendorDoc}
-              onRead={(read, readEvidence) => {
-                setAnswers(withCountry(read));
-                setEvidence(readEvidence);
-                setFormMode("review");
-                go("form");
-              }}
-              onSkip={() => {
-                setEvidence({});
-                setAnswers(withCountry);
-                setFormMode("wizard");
-                go("form");
-              }}
-            />
+            <>
+              {/* Opaque and on top: the example below must never compete with the textarea. */}
+              <div
+                className="relative z-10"
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+              >
+                <DescribeStep
+                  onReadingChange={setReading}
+                  text={text}
+                  onTextChange={setText}
+                  vendorDoc={vendorDoc}
+                  onVendorDocChange={setVendorDoc}
+                  onRead={(read, readEvidence) => {
+                    setAnswers(withCountry(read));
+                    setEvidence(readEvidence);
+                    setFormMode("review");
+                    go("form");
+                  }}
+                  onSkip={() => {
+                    setEvidence({});
+                    setAnswers(withCountry);
+                    setFormMode("wizard");
+                    go("form");
+                  }}
+                />
+              </div>
+              <ExamplePreview paused={typing || text.length > 0} leaving={reading} />
+            </>
           ) : null}
           {step === "form" ? (
             <FormStep
