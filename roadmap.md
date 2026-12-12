@@ -19,3 +19,4 @@ Look (12 Dec 2026)
 - Sources from design-3.pdf: done for EUR-Lex article links, AI Act Explorer, Riksdagen, NIST AI RMF, GPAI Code, Product Liability Directive
 - Sources not used yet (need real content chosen with the user): TED procurement notices for tender wording, a real incident beside each rule (AI Incident Database, OECD), MIT risk category tags, FLI checker comparison, Cellar/Riksdagen change watching, AGORA/OECD.AI for other countries
 - Faded example result under the input card on the home page (done)
+- [x] New order for the check (Alexander, 12 Dec): 1 choose country, 2 choose type of organisation (startup etc.), 3 then run the check

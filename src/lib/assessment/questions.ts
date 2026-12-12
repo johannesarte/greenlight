@@ -249,7 +249,8 @@ export const UNKNOWN_TODO: Record<FieldKey, string> = {
 };
 
 /** The step-by-step form stays short; vendor details show up in the check screen and the data card. */
-export const WIZARD_QUESTIONS = QUESTIONS.filter((q) => !q.vendorDetail);
+// The organisation type is asked up front, before the description, so it is not a wizard screen.
+export const WIZARD_QUESTIONS = QUESTIONS.filter((q) => !q.vendorDetail && q.field !== "org_type");
 
 export function questionFor(field: FieldKey): Question | undefined {
   return QUESTIONS.find((q) => q.field === field);

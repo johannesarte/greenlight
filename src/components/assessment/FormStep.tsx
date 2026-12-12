@@ -25,7 +25,7 @@ function nextValue(question: Question, current: string | string[], picked: strin
   return [...current.filter((v) => v !== question.exclusive), picked];
 }
 
-function Options({ question, answers, onChange, big }: Props & { question: Question; big?: boolean }) {
+export function Options({ question, answers, onChange, big }: Props & { question: Question; big?: boolean }) {
   const current: string | string[] = answers[question.field];
   return (
     <div className={cn("flex flex-wrap", big ? "gap-3" : "gap-2")}>
@@ -70,7 +70,7 @@ function ReadFrom({ evidence, field }: { evidence: Evidence; field: FieldKey }) 
   );
 }
 
-function ToolFields({ answers, evidence, onChange }: Props) {
+function ToolFields({ answers, evidence, onChange, hideCountry }: Props & { hideCountry?: boolean }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div className="space-y-1.5">
@@ -93,6 +93,7 @@ function ToolFields({ answers, evidence, onChange }: Props) {
           onChange={(e) => onChange({ ...answers, tool: { ...answers.tool, vendor: e.target.value || null } })}
         />
       </div>
+      {hideCountry ? null : (
       <div className="space-y-1.5 sm:col-span-2">
         <Label htmlFor="country">Which country is your organisation in?</Label>
         <select
@@ -116,6 +117,7 @@ function ToolFields({ answers, evidence, onChange }: Props) {
         </p>
         <ReadFrom evidence={evidence} field="country" />
       </div>
+      )}
     </div>
   );
 }
@@ -134,14 +136,14 @@ function Wizard({ onBack, onSubmit, ...props }: Props & { onBack: () => void; on
       <Progress value={((index + 1) / total) * 100} className="mt-2 h-1.5" aria-label="Progress" />
       <div className="mt-8 min-h-56" role="group" aria-labelledby={headingId}>
         <h2 id={headingId} className="font-display text-2xl font-medium tracking-tight">
-          {question ? question.title : "Which tool, and where are you?"}
+          {question ? question.title : "Which tool is it?"}
         </h2>
         <p className="mt-2 mb-6 text-sm text-muted-foreground">
           {question
             ? `${question.why}${question.kind === "multi" ? " Pick all that apply." : ""}`
             : "Leave the tool blank if you have not chosen one yet."}
         </p>
-        {question ? <Options question={question} big {...props} /> : <ToolFields {...props} />}
+        {question ? <Options question={question} big {...props} /> : <ToolFields hideCountry {...props} />}
       </div>
       <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-6">
         <Button variant="ghost" size="lg" onClick={index === 0 ? onBack : () => setIndex(index - 1)}>

@@ -1,24 +1,28 @@
 import { Check } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { DescribeStep, type VendorDoc } from "@/components/assessment/DescribeStep";
 import { ExamplePreview } from "@/components/assessment/ExamplePreview";
 import { FormStep, type FormMode } from "@/components/assessment/FormStep";
 import { ResultView } from "@/components/assessment/ResultView";
-import { guessCountry } from "@/lib/assessment/country";
+import { CountryStep, OrgStep } from "@/components/assessment/SetupStep";
+import { COUNTRY_NAMES, guessCountry } from "@/lib/assessment/country";
+import { labelFor } from "@/lib/assessment/questions";
 import { emptyAnswers, type Answers, type Evidence, type FieldKey } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
-type Step = "describe" | "form" | "result";
+type Step = "country" | "org" | "describe" | "form" | "result";
 const STEPS: { id: Step; label: string }[] = [
+  { id: "country", label: "Country" },
+  { id: "org", label: "Organisation" },
   { id: "describe", label: "Describe" },
   { id: "form", label: "Check" },
   { id: "result", label: "Decide" },
 ];
 
-/** The whole describe → check → decide flow. `children` shows below it on the first step only. */
+/** The whole country → organisation → describe → check → decide flow. `children` shows below it until the check starts. */
 export function CheckFlow({ children }: { children?: ReactNode }) {
-  const [step, setStep] = useState<Step>("describe");
+  const [step, setStep] = useState<Step>("country");
   const [back, setBack] = useState(false);
   const [text, setText] = useState("");
   const [vendorDoc, setVendorDoc] = useState<VendorDoc | null>(null);
@@ -29,15 +33,22 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   const [reading, setReading] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>("wizard");
 
-  // Pre-fill the country from the browser when the description did not state it. Always editable.
-  const withCountry = (a: Answers): Answers =>
-    a.country === "unknown" ? { ...a, country: guessCountry(navigator.languages) } : a;
+  // Pre-fill the country from the browser, after mount so server and browser HTML match. Always editable.
+  useEffect(() => {
+    setAnswers((a) =>
+      a.country === "unknown" ? { ...a, country: guessCountry(navigator.languages) } : a,
+    );
+  }, []);
+  // Until the check starts, the page keeps its example, intro and landing sections.
+  const intro = step === "country" || step === "org" || step === "describe";
 
   const current = STEPS.findIndex((s) => s.id === step);
   const go = (next: Step) => {
     setBack(STEPS.findIndex((s) => s.id === next) < current);
     setStep(next);
-    window.scrollTo({ top: 0 });
+    // The first three steps share the page top, so only the card changes there.
+    const setup: Step[] = ["country", "org", "describe"];
+    if (!(setup.includes(step) && setup.includes(next))) window.scrollTo({ top: 0 });
   };
 
   return (
@@ -45,27 +56,28 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
       <div
         className={cn(
           "mx-auto max-w-3xl overflow-x-clip px-5",
-          step === "describe" ? "pt-6 print:pt-12" : "pt-12 sm:pt-20",
+          intro ? "pt-6 print:pt-12" : "pt-12 sm:pt-20",
         )}
       >
         {/* The example sits at the very top; the headline rests where it fades out. */}
-        {step === "describe" ? (
+        {intro ? (
           <ExamplePreview paused={typing || text.length > 0} leaving={reading} />
         ) : null}
         <h1
           className={cn(
             "relative text-center font-display text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] md:text-[4.5rem] print:mt-0 print:text-left print:text-4xl",
-            step === "describe" && "-mt-36 sm:-mt-40",
+            intro && "-mt-36 sm:-mt-40",
           )}
         >
           Can we use this AI tool?
         </h1>
-        {step === "describe" ? (
+        {intro ? (
           <p className="mx-auto mt-6 max-w-2xl text-center text-lg text-muted-foreground">
-            For municipalities and companies buying AI tools. A clear green, amber or red, and
-            exactly what is missing for a yes, checked against the EU AI Act, GDPR and national
-            rules such as Swedish procurement and secrecy law, each with a link to its source.
-            You decide; we make the way there faster.
+            A clear <strong className="font-semibold text-foreground">green, amber or red</strong>{" "}
+            for municipalities and companies, checked against the{" "}
+            <strong className="font-semibold text-foreground">EU AI Act</strong>,{" "}
+            <strong className="font-semibold text-foreground">GDPR</strong> and{" "}
+            <strong className="font-semibold text-foreground">national law</strong>.
           </p>
         ) : null}
 
@@ -89,7 +101,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
               >
                 {i < current ? <Check className="size-3.5" aria-label="Done" /> : i + 1}
               </span>
-              {s.label}
+              <span className={cn(i !== current && "max-sm:sr-only")}>{s.label}</span>
             </li>
           ))}
         </ol>
@@ -102,8 +114,31 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
             back ? "slide-in-from-left-6" : "slide-in-from-right-6",
           )}
         >
+          {step === "country" ? (
+            <CountryStep answers={answers} onChange={setAnswers} onNext={() => go("org")} />
+          ) : null}
+          {step === "org" ? (
+            <OrgStep
+              answers={answers}
+              onChange={setAnswers}
+              onNext={() => go("describe")}
+              onBack={() => go("country")}
+            />
+          ) : null}
           {step === "describe" ? (
             <>
+              <p className="mb-3 flex flex-wrap items-center justify-center gap-x-2 text-sm text-muted-foreground">
+                <span data-testid="setup-summary">
+                  {COUNTRY_NAMES[answers.country]} · {labelFor("org_type", answers.org_type)}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => go("country")}
+                  className="cursor-pointer font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Change
+                </button>
+              </p>
               <div
                 onFocus={() => setTyping(true)}
                 onBlur={() => setTyping(false)}
@@ -115,14 +150,19 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
                   vendorDoc={vendorDoc}
                   onVendorDocChange={setVendorDoc}
                   onRead={(read, readEvidence) => {
-                    setAnswers(withCountry(read));
-                    setEvidence(readEvidence);
+                    // What the user chose up front wins over what the text seems to say.
+                    const country = answers.country === "unknown" ? read.country : answers.country;
+                    const org_type = answers.org_type === "unknown" ? read.org_type : answers.org_type;
+                    const kept = { ...readEvidence };
+                    if (answers.country !== "unknown") delete kept.country;
+                    if (answers.org_type !== "unknown") delete kept.org_type;
+                    setAnswers({ ...read, country, org_type });
+                    setEvidence(kept);
                     setFormMode("review");
                     go("form");
                   }}
                   onSkip={() => {
                     setEvidence({});
-                    setAnswers(withCountry);
                     setFormMode("wizard");
                     go("form");
                   }}
@@ -161,7 +201,8 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
               onRestart={() => {
                 setText("");
                 setVendorDoc(null);
-                setAnswers(emptyAnswers());
+                // Country and organisation are asked once and kept for the next check.
+                setAnswers({ ...emptyAnswers(), country: answers.country, org_type: answers.org_type });
                 setEvidence({});
                 go("describe");
               }}
@@ -169,7 +210,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
           ) : null}
         </div>
       </div>
-      {step === "describe" ? children : null}
+      {intro ? children : null}
     </main>
   );
 }
