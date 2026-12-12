@@ -1,10 +1,11 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 
+import { CountryCombobox } from "@/components/assessment/CountryCombobox";
 import { Options } from "@/components/assessment/FormStep";
 import { Button } from "@/components/ui/button";
-import { COUNTRY_NAMES, COUNTRY_OPTIONS } from "@/lib/assessment/country";
+import { COUNTRY_NAMES } from "@/lib/assessment/country";
 import { QUESTIONS } from "@/lib/assessment/questions";
-import type { Answers, Country } from "@/lib/assessment/schema";
+import type { Answers } from "@/lib/assessment/schema";
 
 type Props = { answers: Answers; onChange: (answers: Answers) => void; onNext: () => void };
 
@@ -21,18 +22,11 @@ export function CountryStep({ answers, onChange, onNext }: Props) {
       <p className="mt-2 mb-6 text-sm text-muted-foreground">
         The country decides which national rules are added on top of the EU rules.
       </p>
-      <select
+      <CountryCombobox
         id="setup-country"
         value={answers.country}
-        onChange={(e) => onChange({ ...answers, country: e.target.value as Country })}
-        className="h-12 w-full rounded-xl border border-input bg-background px-4 text-base focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
-      >
-        {COUNTRY_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+        onChange={(country) => onChange({ ...answers, country })}
+      />
       {answers.country !== "unknown" && answers.country !== "SE" && answers.country !== "non_eu" ? (
         <p className="mt-3 text-sm text-muted-foreground">
           National rules for {COUNTRY_NAMES[answers.country]} are not covered yet. You get the EU rules.
