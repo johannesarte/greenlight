@@ -42,3 +42,6 @@ use the editor.
 - Questions marked `vendorDetail` never become wizard screens; they are filled from pasted vendor text or the check screen, and count as unknowns only when personal data may go in. Why: the step-by-step form must stay short.
 - Evidence for a field is dropped when the user changes that field. Why: the data card shows each fact's source.
 - Vendor files (PDF, .docx) are turned into text in the browser by `src/lib/read-document.ts`, with its libraries imported inside the function; only the text goes to the server. Why: pdf.js needs browser globals, and the file itself should not leave the browser.
+- The page background is the Hazeglow canvas in `src/components/Backdrop.tsx`; text placed straight on it uses the `backdrop-*` tokens, and all step content sits inside the paper sheet in `src/routes/index.tsx`. Why: the gradient is dark, the components are written for paper.
+- Card surfaces use the `glass-card` utility and the page sheet `glass-sheet` (both in `src/styles.css`); only the sheet has `backdrop-filter`. Why: one blur layer over an animated canvas stays cheap, and the opacity that keeps ink readable is set in one place.
+- The app renders in the `.dark` token set (class on the page wrapper), defined inside `@media screen` in `src/styles.css`. Why: the printed decision brief must stay dark ink on white.

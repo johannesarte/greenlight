@@ -127,7 +127,7 @@ function Wizard({ onBack, onSubmit, ...props }: Props & { onBack: () => void; on
   const headingId = "wizard-question";
 
   return (
-    <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
+    <section className="rounded-lg border glass-card p-6 sm:p-8">
       <p className="text-sm text-muted-foreground">
         Question {index + 1} of {total}
       </p>
@@ -166,7 +166,7 @@ function Review({ onBack, onSubmit, ...props }: Props & { onBack: () => void; on
   const { answers, evidence } = props;
 
   return (
-    <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
+    <section className="rounded-lg border glass-card p-6 sm:p-8">
       <h2 className="font-display text-2xl font-semibold">Check what we understood</h2>
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">
         Each fact shows the words it came from. Fix anything that is wrong. “Don't know” is fine:

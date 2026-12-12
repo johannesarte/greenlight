@@ -12,3 +12,6 @@ Later, from the design document (waiting on the user's go-ahead and priorities)
 - The user's and vendor's answers side by side with a conflict turning the field amber
 - Upload the organisation's own policy: AI drafts rules with quotes, an admin approves each (today: template switches, not saved)
 - Watching official sources for law changes
+
+Look (done 12 Dec 2026)
+- Animated Hazeglow gradient as page background, dark glass cards with light text, no logo icon in the header, Geist and Geist Mono fonts; the printed brief stays light

@@ -181,7 +181,7 @@ export function ResultView({
       </section>
 
       {stops.length + steps.length + result.unknownFields.length > 0 ? (
-        <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
+        <section className="rounded-lg border glass-card p-6 sm:p-8">
           <h3 className="font-display text-xl font-semibold">What is missing for a yes</h3>
           <ul className="mt-4 space-y-4">
             {stops.map((rule) => (
@@ -241,7 +241,7 @@ export function ResultView({
       <DataCard answers={answers} evidence={evidence} guide={result.dataGuide} onEdit={onEdit} />
 
       {tender.length > 0 ? (
-        <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
+        <section className="rounded-lg border glass-card p-6 sm:p-8">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
             <div className="min-w-0">
               <h3 className="font-display text-xl font-semibold">For the tender documents</h3>
@@ -277,7 +277,7 @@ export function ResultView({
           <section
             key={layer}
             data-testid={`layer-${layer}`}
-            className={cn("rounded-lg border border-l-4 bg-card p-6 shadow-sheet sm:p-8", band)}
+            className={cn("rounded-lg border border-l-4 glass-card p-6 sm:p-8", band)}
           >
             <span className={cn("rounded-sm px-2 py-0.5 text-xs font-medium text-primary-foreground", badge)}>
               {label}
@@ -340,7 +340,7 @@ export function ResultView({
         );
       })}
 
-      <details className="rounded-lg border bg-card p-6 shadow-sheet print:hidden">
+      <details className="rounded-lg border glass-card p-6 print:hidden">
         <summary className="cursor-pointer font-medium">The facts this answer is based on</summary>
         <p className="mt-2 text-sm text-muted-foreground">
           These fields are all the rules ever see. Schema version {SCHEMA_VERSION}.

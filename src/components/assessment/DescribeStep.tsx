@@ -68,7 +68,7 @@ export function DescribeStep({
   const tooShort = text.trim().length < 10;
 
   return (
-    <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
+    <section className="rounded-lg border glass-card p-6 sm:p-8">
       <h2 className="font-display text-2xl font-semibold">What do you want to use AI for?</h2>
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">
         Write it in your own words: which tool, what for, whose data. We turn it into a short form
