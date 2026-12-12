@@ -108,7 +108,7 @@ describe("Greenlight hand-written demo rules", () => {
   it("saves answers, the policy drafts, the vendor check, reached steps and confirmations in the browser", () => {
     const policy = { ...NO_POLICY, name: "policy.pdf" };
     const vendor = { ...NO_VENDOR, status: "unsafe" as const, key: "x|y" };
-    saveCheck({ answers: safe, text: "Write a press release", policy, vendor, evidence: {}, formMode: "review", reached: 4, doneIds: ["GDPR-DPA"], countrySelected: true });
+    saveCheck({ answers: safe, text: "Write a press release", readFor: "", policy, vendor, evidence: {}, formMode: "review", reached: 4, doneIds: ["GDPR-DPA"], countrySelected: true });
     expect(loadCheck()).toMatchObject({ answers: safe, text: "Write a press release", policy, vendor, reached: 4, doneIds: ["GDPR-DPA"], countrySelected: true });
   });
   it("organisation choices contain only known organisation types", () => {

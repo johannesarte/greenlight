@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { guessCountry } from "@/lib/assessment/country";
 import { assess } from "@/lib/assessment/engine";
 import { RULES } from "@/lib/assessment/rules";
-import { emptyAnswers, type Answers } from "@/lib/assessment/schema";
-import { validateExtraction } from "@/lib/assessment/validate";
+import { QUESTIONS, optionValue } from "@/lib/assessment/questions";
+import { FIELD_VALUES, emptyAnswers, type Answers } from "@/lib/assessment/schema";
+import { EXTRACT_FIELDS, FEW_SHOT_INPUT, FEW_SHOT_OUTPUT, extractionJsonSchema, type RawExtraction } from "@/lib/assessment/extraction";
+import { mergeReading, validateExtraction } from "@/lib/assessment/validate";
 
 const TODAY = new Date("2026-12-12");
 const ids = (a: ReturnType<typeof assess>) => a.fired.map((r) => r.id);
@@ -225,27 +227,94 @@ describe("rule engine", () => {
 });
 
 describe("AI reading check", () => {
+  const raw = (fields: RawExtraction["fields"], tool: RawExtraction["tool"] = { name: "", vendor: null }): RawExtraction => ({ tool, fields });
+
   it("resets a field to unknown when its quote is not in the user's text", () => {
     const text = "HR wants to use ChatGPT to sort incoming job applications.";
-    const read = make({
-      purposes: ["recruitment"],
-      data_location: "eu",
-      tool: { name: "ChatGPT", vendor: "OpenAI" },
-    });
-    const { answers, evidence } = validateExtraction(text, read, [
-      { field: "purposes", quote: "sort incoming job applications", confidence: 0.9 },
-      { field: "data_location", quote: "hosted in Frankfurt", confidence: 0.8 },
-    ]);
+    const { answers, evidence } = validateExtraction(text, raw({
+      purposes: { value: ["recruitment"], quote: "Sort incoming JOB applications", inferred: false },
+      data_location: { value: "eu", quote: "hosted in Frankfurt", inferred: false },
+      org_type: { value: "company", quote: "our company", inferred: true },
+    }, { name: "ChatGPT", vendor: "OpenAI" }));
     expect(answers.purposes).toEqual(["recruitment"]);
-    expect(evidence.purposes?.quote).toBe("sort incoming job applications");
+    expect(evidence.purposes).toMatchObject({ quote: "Sort incoming JOB applications", confidence: 1 });
+    expect(evidence.purposes?.inferred).toBeUndefined();
     expect(answers.data_location).toBe("unknown");
     expect(evidence.data_location).toBeUndefined();
-    expect(answers.tool).toEqual({ name: "ChatGPT", vendor: null });
+    expect(answers.org_type).toBe("unknown");
+    // The tool is named in the text; its well-known vendor is kept for the user to check.
+    expect(answers.tool).toEqual({ name: "ChatGPT", vendor: "OpenAI" });
   });
 
-  it("resets a field that has no quote at all", () => {
-    const { answers } = validateExtraction("We use a tool.", make({ dpa_signed: "yes" }), []);
+  it("drops a tool that is not named in the text", () => {
+    expect(validateExtraction("We use a tool.", raw({}, { name: "Copilot", vendor: "Microsoft" })).answers.tool).toEqual({ name: "", vendor: null });
+  });
+
+  it("resets a stated field that has no quote at all", () => {
+    const { answers } = validateExtraction("We use a tool.", raw({ dpa_signed: { value: "yes", quote: "", inferred: false } }));
     expect(answers.dpa_signed).toBe("unknown");
+  });
+
+  it("keeps an inferred field without the exact keyword and marks it for confirmation", () => {
+    const { answers, evidence } = validateExtraction("A helper on the town website.", raw({
+      affected_groups: { value: ["citizens"], quote: "", inferred: true },
+      org_type: { value: "public_authority", quote: "the town website", inferred: true },
+    }));
+    expect(answers.affected_groups).toEqual(["citizens"]);
+    expect(evidence.affected_groups).toMatchObject({ quote: "", inferred: true });
+    expect(answers.org_type).toBe("public_authority");
+    expect(evidence.org_type).toMatchObject({ quote: "the town website", inferred: true });
+  });
+
+  it("never keeps a vendor fact that was inferred without a quote", () => {
+    const { answers } = validateExtraction("We use a Swedish tool.", raw({
+      data_location: { value: "eu", quote: "", inferred: true },
+      vendor_trains_on_data: { value: "no", quote: "", inferred: true },
+      data_categories: { value: ["no_personal"], quote: "", inferred: true },
+    }));
+    expect([answers.data_location, answers.vendor_trains_on_data, answers.data_categories]).toEqual(["unknown", "unknown", []]);
+  });
+
+  it("accepts an option's label, maps it to the form's value, and drops anything else", () => {
+    const text = "Customer chat for hiring, run with care.";
+    const { answers } = validateExtraction(text, raw({
+      purposes: { value: ["Customer chat or support", "hiring", "robots"], quote: "customer chat", inferred: false },
+      decision_about_people: { value: "maybe", quote: "with care", inferred: false },
+    }));
+    expect(answers.purposes).toEqual(["customer_chat", "recruitment"]);
+    expect(answers.decision_about_people).toBe("unknown");
+    expect(optionValue("data_location", "In the EU")).toBe("eu");
+    expect(optionValue("data_location", "Mars")).toBeUndefined();
+  });
+
+  it("the form's options and the AI schema use the same values", () => {
+    for (const q of QUESTIONS) expect(q.options.map((o) => o.value).sort()).toEqual([...FIELD_VALUES[q.field]].sort());
+    const schema = extractionJsonSchema().properties.fields;
+    expect(schema.required).toEqual(EXTRACT_FIELDS);
+    expect(schema.properties["purposes"]?.properties.value).toEqual({ type: "array", items: { type: "string", enum: [...FIELD_VALUES.purposes] } });
+    expect(schema.properties["org_type"]?.properties.value).toEqual({ type: "string", enum: [...FIELD_VALUES.org_type] });
+  });
+
+  it("the example in the prompt passes the check as written", () => {
+    const { answers, evidence } = validateExtraction(FEW_SHOT_INPUT, FEW_SHOT_OUTPUT);
+    expect(answers).toMatchObject({
+      org_type: "public_authority", tool: { name: "ChatGPT", vendor: "OpenAI" }, purposes: ["customer_chat"],
+      public_interaction: ["chatbot_public"], affected_groups: ["citizens"], decision_about_people: "none",
+      data_categories: [], data_location: "unknown", dpa_signed: "unknown",
+    });
+    expect(Object.entries(evidence).filter(([, e]) => e.inferred).map(([f]) => f).sort())
+      .toEqual(["affected_groups", "decision_about_people", "org_type", "public_interaction"]);
+  });
+
+  it("a new reading fills empty fields and replaces an earlier reading, never the user's or the vendor's answers", () => {
+    const current = {
+      answers: make({ org_type: "company", purposes: ["writing_assist"], data_location: "eu", tool: { name: "My tool", vendor: null } }),
+      evidence: { purposes: { quote: "write texts", confidence: 1 }, data_location: { quote: "hosted in the EU", confidence: 1, source: "catalog" as const } },
+    };
+    const merged = mergeReading(current, validateExtraction(FEW_SHOT_INPUT, FEW_SHOT_OUTPUT));
+    expect(merged.answers).toMatchObject({ org_type: "company", purposes: ["customer_chat"], data_location: "eu", affected_groups: ["citizens"], tool: { name: "My tool", vendor: null } });
+    expect(merged.evidence.purposes?.quote).toBe("chatbot for our website");
+    expect(merged.evidence.org_type).toBeUndefined();
   });
 });
 
@@ -394,16 +463,13 @@ describe("vendor data handling", () => {
   it("a fact read from the vendor's text is kept and marked as coming from the vendor", () => {
     const text = "We want a chatbot for our website.";
     const vendor = "Conversations are deleted after 30 days.";
-    const read = make({ retention: "up_to_30_days", data_location: "eu" });
-    const { answers, evidence } = validateExtraction(
-      text,
-      read,
-      [
-        { field: "retention", quote: "deleted after 30 days", confidence: 0.9 },
-        { field: "data_location", quote: "stored in Ireland", confidence: 0.9 },
-      ],
-      vendor,
-    );
+    const { answers, evidence } = validateExtraction(text, {
+      tool: { name: "", vendor: null },
+      fields: {
+        retention: { value: "up_to_30_days", quote: "deleted after 30 days", inferred: false },
+        data_location: { value: "eu", quote: "stored in Ireland", inferred: false },
+      },
+    }, vendor);
     expect(answers.retention).toBe("up_to_30_days");
     expect(evidence.retention?.source).toBe("vendor");
     expect(answers.data_location).toBe("unknown");

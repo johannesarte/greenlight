@@ -60,7 +60,7 @@ function Fact({
           <p className="mt-0.5 font-medium">{labelFor(field, value)}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {read
-              ? `${read.source ? "From the vendor's published terms" : "From your description"}: “${read.quote}”`
+              ? read.quote ? `${read.source ? "From the vendor's published terms" : "From your description"}: “${read.quote}”` : "Inferred from your description"
               : "Your answer"}
             {read?.url ? <> · <a href={read.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Source</a></> : null}
           </p>

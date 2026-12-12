@@ -111,7 +111,20 @@ export const FIELD_KEYS = [
  * the user supplied, "catalog" for the reviewed tool catalog, "web" for a page found by the lookup.
  */
 export type EvidenceSource = "vendor" | "catalog" | "web";
-export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: number; source?: EvidenceSource; url?: string }>>;
+/** `inferred`: AI concluded it from context rather than reading it outright, so the user must confirm it. */
+export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: number; source?: EvidenceSource; url?: string; inferred?: boolean }>>;
+
+/** The one list of allowed values per field: the form, the saved answers and the AI's JSON schema all use it. */
+export const FIELD_VALUES = {
+  country: COUNTRIES, org_type: ORG_TYPES, involvement: INVOLVEMENTS, purposes: PURPOSES,
+  decision_about_people: DECISIONS, affected_groups: AFFECTED_GROUPS, public_interaction: PUBLIC_INTERACTIONS,
+  data_categories: DATA_CATEGORIES, data_location: DATA_LOCATIONS, vendor_trains_on_data: VENDOR_TRAINING,
+  dpa_signed: YES_NO_UNKNOWN, vendor_staff_access: YES_NO_UNKNOWN, retention: RETENTIONS,
+  vendor_jurisdiction: JURISDICTIONS, subprocessors: SUBPROCESSORS, gpai_code_signed: YES_NO_UNKNOWN,
+  vendor_terms: VENDOR_TERMS, scale: SCALES, human_override: HUMAN_OVERRIDES,
+} as const satisfies Record<FieldKey, readonly string[]>;
+/** Fields that take a list; an empty list means "don't know". */
+export const MULTI_FIELDS: readonly FieldKey[] = ["purposes", "affected_groups", "public_interaction", "data_categories"];
 
 export function emptyAnswers(): Answers {
   return {

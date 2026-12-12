@@ -24,7 +24,7 @@ export const Route = createFileRoute("/about")({
 const PRINCIPLES = [
   {
     title: "The facts go in, the rules decide",
-    text: "You confirm the facts. AI only reads: it drafts rules from the policy you upload, each with the sentence it came from, and looks up what an unknown vendor has published. A fact or rule whose quote cannot be found is dropped, and hand-written rules alone decide the answer.",
+    text: "You confirm the facts. AI only reads: it fills in the facts from your description and marks the ones it inferred, drafts rules from the policy you upload, each with the sentence it came from, and looks up what an unknown vendor has published. A fact or rule whose quote cannot be found is dropped, and hand-written rules alone decide the answer.",
   },
   {
     title: "Every rule can be traced",

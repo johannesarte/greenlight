@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, BadgeCheck, CircleHelp, ExternalLink, FileSearch, Pencil, Search, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgeCheck, Check, CircleHelp, ExternalLink, FileSearch, Loader2, Pencil, Search, ShieldAlert, Sparkles } from "lucide-react";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -17,10 +17,13 @@ export const panel = "rounded-2xl border bg-card p-6 shadow-sheet sm:p-8";
 export const heading = "font-display text-2xl font-medium";
 type Props = { answers: Answers; onChange: (answers: Answers) => void; onNext: () => void };
 
-export function Navigation({ onBack }: { onBack?: () => void }) {
+export function Navigation({ onBack, busy = false }: { onBack?: () => void; busy?: boolean }) {
   return <div className="mt-8 flex flex-wrap gap-3 border-t pt-6">
     {onBack ? <Button type="button" variant="ghost" size="lg" onClick={onBack}><ArrowLeft /> Back</Button> : null}
-    <Button type="submit" size="lg">Next <ArrowRight /></Button>
+    <Button type="submit" size="lg" disabled={busy}>{busy
+      ? <><Loader2 className="animate-spin motion-reduce:animate-none" /> Reading your description…</>
+      : <>Next <ArrowRight /></>}</Button>
+    <span role="status" className="sr-only">{busy ? "Reading your description" : ""}</span>
   </div>;
 }
 
@@ -44,13 +47,14 @@ export function OrganisationStep({ answers, onChange, onNext }: Props) {
   </form>;
 }
 
-export function UseCaseStep({ answers, onChange, onNext, onBack, text, onTextChange }: Props & { onBack: () => void; text: string; onTextChange: (text: string) => void }) {
+export function UseCaseStep({ answers, onChange, onNext, onBack, text, onTextChange, busy }: Props & { onBack: () => void; text: string; onTextChange: (text: string) => void; busy: boolean }) {
   const known = findCatalogTool(answers.tool.name);
   return <form className={panel} onSubmit={(e) => { e.preventDefault(); onNext(); }}>
     <h2 className={heading}><label htmlFor="use-case">What do you want to use the AI tool for?</label></h2>
     <Textarea id="use-case" className="mt-5 min-h-40 bg-background text-base" value={text}
       placeholder="For example: a chatbot that answers citizens’ questions about building permits."
       onChange={(e) => onTextChange(e.target.value)} />
+    <p className="mt-2 text-xs text-muted-foreground">When you go on, AI reads this text and fills in the facts for you to check. It decides nothing.</p>
     <div className="mt-6 grid gap-4 sm:grid-cols-2">
       <div><Label htmlFor="tool-name">Tool name</Label><Input id="tool-name" className="mt-2" value={answers.tool.name}
         onChange={(e) => onChange({ ...answers, tool: { ...answers.tool, name: e.target.value } })} /></div>
@@ -68,7 +72,7 @@ export function UseCaseStep({ answers, onChange, onNext, onBack, text, onTextCha
           ? "Not a known tool. When you go on, AI searches for the vendor’s published terms. If none are found, the vendor is flagged as unsafe."
           : "Any other tool works too: AI then searches for the vendor’s published terms."}</p>
     </div>
-    <Navigation onBack={onBack} />
+    <Navigation onBack={onBack} busy={busy} />
   </form>;
 }
 
@@ -101,13 +105,14 @@ function VendorPanel({ answers, vendor, onRetry }: { answers: Answers; vendor: V
   </div>;
 }
 
-export function DemoReviewStep({ answers, onChange, onNext, onBack, onDemo, evidence, vendor, onRetryVendor }: Props & {
+export function DemoReviewStep({ answers, onChange, onNext, onBack, onDemo, evidence, vendor, onRetryVendor, onConfirmInferred }: Props & {
   onBack: () => void; onDemo: (id: string) => void; evidence: Evidence; vendor: VendorCheck; onRetryVendor: () => void;
+  onConfirmInferred: (field: FieldKey) => void;
 }) {
   const [editing, setEditing] = useState<FieldKey | null>(null);
   return <section className={panel}>
     <h2 className={heading}>Check the facts</h2>
-    <p className="mt-2 text-sm text-muted-foreground">Confirm the facts or fill in a demo. Each “Don’t know” becomes a question to ask the vendor.</p>
+    <p className="mt-2 text-sm text-muted-foreground">Confirm the facts or fill in a demo. Each “Don’t know” becomes a question to ask the vendor. Facts marked “Inferred” were concluded from your description: confirm or change them.</p>
     <div className="mt-6 border-y py-5">
       <p className="mb-3 text-sm font-medium">Fill in a demo</p>
       <div className="flex flex-wrap gap-2">{DEMOS.map((demo) => <Button key={demo.id} variant="outline" onClick={() => onDemo(demo.id)}>{demo.label}</Button>)}</div>
@@ -124,12 +129,18 @@ export function DemoReviewStep({ answers, onChange, onNext, onBack, onDemo, evid
       const current: string | string[] = answers[field];
       const values = Array.isArray(current) ? current : current === "unknown" ? [] : [current];
       const open = editing === field;
+      const proof = values.length ? evidence[field] : undefined;
+      const inferred = proof?.inferred === true;
       return <li key={field} className="py-4" data-testid={`fact-${field}`}>
         <div className="flex items-start justify-between gap-3"><div className="min-w-0">
           <p className="text-sm text-muted-foreground">{q.title}</p>
-          <div className="mt-2 flex flex-wrap gap-2">{values.length ? values.map((value) => <span key={value} className="rounded-full border bg-secondary px-3 py-1 text-sm">{labelFor(field, value)}</span>) : <span className="rounded-full border border-dashed px-3 py-1 text-sm">Don’t know</span>}</div>
-          {evidence[field] && values.length ? <p className="mt-2 text-xs text-muted-foreground">“{evidence[field].quote}”{evidence[field].url
-            ? <> · <a href={evidence[field].url} target="_blank" rel="noreferrer" className="underline underline-offset-2">Vendor’s page</a></> : null}</p> : null}
+          <div className="mt-2 flex flex-wrap gap-2">{values.length ? values.map((value) => <span key={value} className={cn("rounded-full border px-3 py-1 text-sm", inferred ? "border-signal-amber/60 bg-signal-amber-soft" : "bg-secondary")}>{labelFor(field, value)}</span>) : <span className="rounded-full border border-dashed px-3 py-1 text-sm">Don’t know</span>}</div>
+          {inferred ? <p className="mt-2 flex flex-wrap items-center gap-2 text-xs" data-testid={`inferred-${field}`}>
+            <span className="inline-flex items-center gap-1 rounded-sm border border-signal-amber/60 bg-signal-amber-soft px-1.5 py-0.5 font-medium"><Sparkles className="size-3" aria-hidden /> Inferred, please confirm</span>
+            <Button type="button" size="sm" variant="outline" className="h-7 px-2 text-xs" aria-label={`Confirm: ${q.title}`} onClick={() => onConfirmInferred(field)}><Check /> Confirm</Button>
+          </p> : null}
+          {proof?.quote ? <p className="mt-2 text-xs text-muted-foreground">{inferred ? "From " : ""}“{proof.quote}”{proof.url
+            ? <> · <a href={proof.url} target="_blank" rel="noreferrer" className="underline underline-offset-2">Vendor’s page</a></> : null}</p> : null}
         </div><Button size="sm" variant="ghost" aria-expanded={open} aria-label={`Change: ${q.title}`} onClick={() => setEditing(open ? null : field)}><Pencil /> {open ? "Done" : "Change"}</Button></div>
         {open ? <div className="mt-4 flex flex-wrap gap-2">{[...q.options.filter((o) => o.value !== "unknown"), ...(field === "org_type" ? [] : [{value: "unknown", label: "Don’t know"}])].map((o) => <Button key={o.value} size="sm" variant={values.includes(o.value) ? "default" : "outline"}
           aria-pressed={values.includes(o.value) || (o.value === "unknown" && values.length === 0)}

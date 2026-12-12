@@ -11,9 +11,11 @@ const savedSchema = z.object({
   answers: answersSchema,
   evidence: z.record(
     z.string(),
-    z.object({ quote: z.string(), confidence: z.number(), source: z.enum(["vendor", "catalog", "web"]).optional(), url: z.string().optional() }),
+    z.object({ quote: z.string(), confidence: z.number(), source: z.enum(["vendor", "catalog", "web"]).optional(), url: z.string().optional(), inferred: z.boolean().optional() }),
   ),
   text: z.string(),
+  /** The description the AI last read, so the same text is not read twice over the user's edits. */
+  readFor: z.string().default(""),
   /** The organisation's own policy: its file name, the drafted rules and which ones are approved. */
   policy: z.object({
     name: z.string().nullable(), example: z.boolean(),

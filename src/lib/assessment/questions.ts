@@ -1,4 +1,4 @@
-import type { FieldKey } from "./schema";
+import { FIELD_VALUES, type FieldKey } from "./schema";
 
 export interface Question {
   field: FieldKey;
@@ -294,4 +294,15 @@ export function questionFor(field: FieldKey): Question | undefined {
 
 export function labelFor(field: FieldKey, value: string): string {
   return questionFor(field)?.options.find((o) => o.value === value)?.label ?? value;
+}
+
+/**
+ * The one place where labels and values meet. Takes what was written for a field, an option's
+ * value or its label, and returns the form's exact value, or undefined when it is neither.
+ */
+export function optionValue(field: FieldKey, raw: string): string | undefined {
+  const wanted = raw.trim().toLowerCase();
+  const allowed: readonly string[] = FIELD_VALUES[field];
+  const byLabel = questionFor(field)?.options.find((o) => o.label.toLowerCase() === wanted)?.value;
+  return allowed.find((v) => v.toLowerCase() === wanted) ?? (byLabel !== undefined && allowed.includes(byLabel) ? byLabel : undefined);
 }
