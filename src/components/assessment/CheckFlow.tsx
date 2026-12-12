@@ -12,11 +12,13 @@ import { NO_VENDOR, applyVendorFacts, catalogFacts, findCatalogTool, vendorKey, 
 import { addApproved, findApproved, loadApproved, removeApproved } from "@/lib/approved-tools";
 import type { Guideline } from "@/lib/assessment/guideline";
 import { NO_POLICY, loadCheck, saveCheck, type PolicyState } from "@/lib/saved-check";
+import { followUpFields } from "@/lib/assessment/questions";
 import { mergeReading } from "@/lib/assessment/validate";
 import { translateDescription } from "@/lib/translate.functions";
 import { lookupVendor } from "@/lib/vendor.functions";
 import { cn } from "@/lib/utils";
 import { OrganisationStep, UseCaseStep, DemoReviewStep } from "./DemoSteps";
+import { FollowUpStep } from "./FollowUpStep";
 import { PolicyStep } from "./PolicyStep";
 import { ExamplePreview } from "./ExamplePreview";
 import { ApprovedTools, GuidelinePanel } from "./GuidelinePanel";
@@ -39,6 +41,9 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   const [countrySelected, setCountrySelected] = useState(false);
   const [reading, setReading] = useState(false);
   const [readFor, setReadFor] = useState("");
+  // Facts the description did not answer, asked one at a time before moving on. `then` is where the user was heading.
+  const [asking, setAsking] = useState<{ fields: FieldKey[]; index: number; then: number } | null>(null);
+  const [skipped, setSkipped] = useState<FieldKey[]>([]);
   // Guidelines approved in this browser, and the one being shown from the list or the note.
   const [approved, setApproved] = useState<Guideline[]>([]);
   const [viewing, setViewing] = useState<Guideline | null>(null);
@@ -92,9 +97,10 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   };
 
   /** Leaving the use case forwards: AI reads the description into the facts (once per text), then the vendor is checked. */
+  const move = (next: number) => { setAsking(null); setStep(next); setReached((r) => Math.max(r, next)); if (next >= 3 || step >= 3) window.scrollTo({ top: 0 }); };
   const go = async (next: number) => {
     if (reading) return;
-    if (step === 1 && next !== 1) {
+    if (step === 1 && next !== 1 && !asking) {
       let facts = answers;
       const described = text.trim().slice(0, 4000);
       if (next > 1 && described.length >= 10 && described !== readFor) {
@@ -110,8 +116,10 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
         } else toast.error(result.error);
       }
       checkVendor(false, facts);
+      const open = next > 1 ? followUpFields(facts, skipped) : [];
+      if (open.length > 0) { setAsking({ fields: open, index: 0, then: next }); return; }
     }
-    setStep(next); setReached((r) => Math.max(r, next)); if (next >= 3 || step >= 3) window.scrollTo({ top: 0 });
+    move(next);
   };
   /** The user has looked at an inferred fact and agrees with it. */
   const confirmInferred = (field: FieldKey) => setEvidence((e) => {
@@ -163,7 +171,15 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
       <div key={step} onFocus={() => setTyping(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTyping(false); }}
         className="animate-in fade-in duration-300 motion-reduce:animate-none print:animate-none">
         {step === 0 ? <OrganisationStep answers={answers} onChange={change} onNext={() => go(1)} /> : null}
-        {step === 1 ? <UseCaseStep answers={answers} onChange={change} text={text} onTextChange={setText} busy={reading} onNext={() => go(2)} onBack={() => go(0)} /> : null}
+        {step === 1 && asking ? <FollowUpStep key={asking.index} answers={answers} onChange={change} fields={asking.fields} index={asking.index}
+          onBack={() => (asking.index === 0 ? setAsking(null) : setAsking({ ...asking, index: asking.index - 1 }))}
+          onNext={(skip) => {
+            const field = asking.fields[asking.index];
+            if (field) setSkipped((s) => (skip ? [...new Set([...s, field])] : s.filter((f) => f !== field)));
+            if (asking.index + 1 < asking.fields.length) setAsking({ ...asking, index: asking.index + 1 }); else move(asking.then);
+          }}
+          onSkipAll={() => { setSkipped((s) => [...new Set([...s, ...asking.fields.slice(asking.index)])]); move(asking.then); }} /> : null}
+        {step === 1 && !asking ? <UseCaseStep answers={answers} onChange={change} text={text} onTextChange={setText} busy={reading} onNext={() => go(2)} onBack={() => go(0)} /> : null}
         {step === 2 ? <PolicyStep policy={policy} onChange={(next) => { setPolicy(next); setDoneIds([]); }} onNext={() => go(3)} onBack={() => go(1)} /> : null}
         {step === 3 ? <DemoReviewStep answers={answers} onChange={change} onNext={() => go(4)} onBack={() => go(2)}
           evidence={evidence} vendor={vendor} onRetryVendor={() => checkVendor(true)} onConfirmInferred={confirmInferred}
@@ -179,7 +195,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
           onEdit={() => go(3)} onRestart={() => {
             setText(""); setReadFor(""); setDoneIds([]); setEvidence({}); setVendor(NO_VENDOR); wanted.current = "";
             setAnswers({ ...emptyAnswers(), involvement: "use_as_is", country: answers.country, org_type: answers.org_type });
-            setReached(2); go(1);
+            setSkipped([]); setReached(2); go(1);
           }} /> : null}
       </div>
       <ApprovedTools list={approved} onView={view} onRemove={(id) => setApproved(removeApproved(approved, id))} />

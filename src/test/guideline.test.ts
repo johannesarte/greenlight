@@ -97,3 +97,16 @@ describe("AI rewording check", () => {
     ])).toEqual({});
   });
 });
+
+describe("Follow-up questions after the description", () => {
+  it("asks only the organisation's own open facts, one per field", async () => {
+    const { followUpFields } = await import("@/lib/assessment/questions");
+    const { emptyAnswers } = await import("@/lib/assessment/schema");
+    expect(followUpFields(emptyAnswers())).toEqual(["purposes", "affected_groups", "public_interaction", "decision_about_people", "human_override", "data_categories", "scale", "dpa_signed"]);
+    const partly = { ...emptyAnswers(), purposes: ["customer_chat" as const], scale: "medium" as const, data_location: "unknown" as const };
+    expect(followUpFields(partly)).not.toContain("purposes");
+    expect(followUpFields(partly)).not.toContain("scale");
+    expect(followUpFields(partly)).not.toContain("data_location");
+    expect(followUpFields(partly, ["dpa_signed"])).not.toContain("dpa_signed");
+  });
+});

@@ -11,7 +11,7 @@ export const MUNICIPAL_POLICY_IDS = ["POL-NO-TRAINING", "POL-APPROVED-VENDORS", 
 /** The example policy is opt-in on the policy step; it is never applied on its own. */
 export const EXAMPLE_POLICY = ["No citizen data to vendors that train on it.", "Only approved vendors.", "The IT manager approves new tools."];
 
-export const CORE_FIELDS = ["org_type", "purposes", "decision_about_people", "affected_groups", "public_interaction", "data_categories", "data_location", "vendor_trains_on_data", "dpa_signed", "vendor_terms", "human_override"] as const;
+export const CORE_FIELDS = ["org_type", "purposes", "decision_about_people", "affected_groups", "public_interaction", "data_categories", "data_location", "vendor_trains_on_data", "dpa_signed", "vendor_terms", "human_override", "scale"] as const;
 
 const base: Answers = {
   ...emptyAnswers(), country: "SE", org_type: "company", involvement: "use_as_is",

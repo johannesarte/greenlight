@@ -1,4 +1,4 @@
-import { FIELD_VALUES, type FieldKey } from "./schema";
+import { FIELD_VALUES, type Answers, type FieldKey } from "./schema";
 
 export interface Question {
   field: FieldKey;
@@ -287,6 +287,19 @@ export const ASK_QUESTION: Record<FieldKey, string> = {
 /** The step-by-step form stays short; vendor details show up in the check screen and the data card. */
 // The organisation type is asked up front, before the description, so it is not a wizard screen.
 export const WIZARD_QUESTIONS = QUESTIONS.filter((q) => !q.vendorDetail && q.field !== "org_type");
+
+/**
+ * Asked one at a time after the description, when it did not answer them. Only facts about the
+ * organisation's own use: where the vendor keeps data and whether it trains come from the vendor check.
+ */
+export const FOLLOW_UP_FIELDS: readonly FieldKey[] = ["purposes", "affected_groups", "public_interaction", "decision_about_people",
+  "human_override", "data_categories", "scale", "dpa_signed"];
+export function followUpFields(answers: Answers, skipped: readonly FieldKey[] = []): FieldKey[] {
+  return FOLLOW_UP_FIELDS.filter((field) => {
+    const value: string | readonly string[] = answers[field];
+    return !skipped.includes(field) && (typeof value === "string" ? value === "unknown" : value.length === 0);
+  });
+}
 
 export function questionFor(field: FieldKey): Question | undefined {
   return QUESTIONS.find((q) => q.field === field);

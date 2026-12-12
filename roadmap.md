@@ -55,3 +55,6 @@ New logo and dark mode (Alexander, 12 Dec 2026)
 Open after these requests
 - The guideline has no organisation name field yet: the title says "our organisation" until edited.
 - The data guide follows the facts, not ticked steps, so a ticked "sign the agreement" still lists personal data under "Never put in" until the fact is changed.
+
+Follow-up questions (Johannes, 12 Dec 2026)
+- [x] After the description is read, ask what it did not answer, one question per screen, before Policy and Check.
