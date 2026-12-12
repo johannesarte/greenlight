@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { useEffect, useRef } from "react";
 
 import { CountryCombobox } from "@/components/assessment/CountryCombobox";
 import { Options } from "@/components/assessment/FormStep";
@@ -15,7 +16,14 @@ const title = "font-display text-2xl font-medium tracking-tight";
 /** First screen: the country decides which national rules are added on top of the EU rules. */
 export function CountryStep({ answers, onChange, onNext }: Props) {
   return (
-    <section className={card}>
+    <form
+      className={card}
+      aria-label="Country"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onNext();
+      }}
+    >
       <h2 className={title}>
         <label htmlFor="setup-country">Which country is your organisation in?</label>
       </h2>
@@ -33,21 +41,43 @@ export function CountryStep({ answers, onChange, onNext }: Props) {
         </p>
       ) : null}
       <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-6">
-        <Button size="lg" onClick={onNext}>
+        <Button size="lg" type="submit">
           Next <ArrowRight />
         </Button>
       </div>
-    </section>
+    </form>
   );
 }
 
 /** Second screen: the kind of organisation decides which sector rules apply. */
 export function OrgStep({ answers, onChange, onNext, onBack }: Props & { onBack: () => void }) {
   const question = QUESTIONS.find((q) => q.field === "org_type");
+  const options = useRef<HTMLDivElement>(null);
+  // Start on the chosen answer, so Enter goes straight on. Nothing is chosen for the user.
+  useEffect(() => {
+    options.current
+      ?.querySelector<HTMLButtonElement>('button[aria-pressed="true"]')
+      ?.focus({ preventScroll: true });
+  }, []);
   if (!question) return null;
   return (
-    <section className={card}>
-      <div role="group" aria-labelledby="setup-org">
+    <form
+      className={card}
+      aria-label="Organisation"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onNext();
+      }}
+      onKeyDown={(e) => {
+        // Enter on an answer picks it and goes on.
+        const target = e.target;
+        if (e.key !== "Enter" || !(target instanceof HTMLButtonElement) || !target.hasAttribute("aria-pressed")) return;
+        e.preventDefault();
+        if (target.getAttribute("aria-pressed") !== "true") target.click();
+        onNext();
+      }}
+    >
+      <div ref={options} role="group" aria-labelledby="setup-org">
         <h2 id="setup-org" className={title}>
           {question.title}
         </h2>
@@ -55,13 +85,13 @@ export function OrgStep({ answers, onChange, onNext, onBack }: Props & { onBack:
         <Options question={question} big answers={answers} evidence={{}} onChange={onChange} />
       </div>
       <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-6">
-        <Button variant="ghost" size="lg" onClick={onBack}>
+        <Button type="button" variant="ghost" size="lg" onClick={onBack}>
           <ArrowLeft /> Back
         </Button>
-        <Button size="lg" onClick={onNext}>
+        <Button size="lg" type="submit">
           Next <ArrowRight />
         </Button>
       </div>
-    </section>
+    </form>
   );
 }

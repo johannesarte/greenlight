@@ -9,6 +9,7 @@ import { CountryStep, OrgStep } from "@/components/assessment/SetupStep";
 import { COUNTRY_NAMES, guessCountry } from "@/lib/assessment/country";
 import { labelFor } from "@/lib/assessment/questions";
 import { emptyAnswers, type Answers, type Evidence, type FieldKey } from "@/lib/assessment/schema";
+import { loadCheck, saveCheck } from "@/lib/saved-check";
 import { cn } from "@/lib/utils";
 
 type Step = "country" | "org" | "describe" | "form" | "result";
@@ -19,6 +20,30 @@ const STEPS: { id: Step; label: string }[] = [
   { id: "form", label: "Check" },
   { id: "result", label: "Decide" },
 ];
+
+function StepButton({
+  enabled,
+  label,
+  onClick,
+  children,
+}: {
+  enabled: boolean;
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  if (!enabled) return <span className="flex items-center gap-2">{children}</span>;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex cursor-pointer items-center gap-2 rounded-full transition-colors duration-200 ease-out hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-hidden"
+    >
+      {children}
+    </button>
+  );
+}
 
 /** The whole country → organisation → describe → check → decide flow. `children` shows below it until the check starts. */
 export function CheckFlow({ children }: { children?: ReactNode }) {
@@ -33,18 +58,38 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   const [reading, setReading] = useState(false);
   const [formMode, setFormMode] = useState<FormMode>("wizard");
 
-  // Pre-fill the country from the browser, after mount so server and browser HTML match. Always editable.
+  // Furthest step reached: every step up to it can be opened from the indicator.
+  const [reached, setReached] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+
+  // After mount, so server and browser HTML match: bring back the check saved in this browser,
+  // and pre-fill the country from the browser's language when none is chosen. Always editable.
   useEffect(() => {
-    setAnswers((a) =>
-      a.country === "unknown" ? { ...a, country: guessCountry(navigator.languages) } : a,
+    const saved = loadCheck();
+    if (saved) {
+      setText(saved.text);
+      setVendorDoc(saved.vendorDoc);
+      setEvidence(saved.evidence);
+      setFormMode(saved.formMode);
+      setReached(saved.reached);
+    }
+    const base = saved?.answers ?? emptyAnswers();
+    setAnswers(
+      base.country === "unknown" ? { ...base, country: guessCountry(navigator.languages) } : base,
     );
+    setLoaded(true);
   }, []);
+  useEffect(() => {
+    if (loaded) saveCheck({ answers, evidence, text, vendorDoc, formMode, reached });
+  }, [loaded, answers, evidence, text, vendorDoc, formMode, reached]);
   // Until the check starts, the page keeps its example, intro and landing sections.
   const intro = step === "country" || step === "org" || step === "describe";
 
   const current = STEPS.findIndex((s) => s.id === step);
   const go = (next: Step) => {
-    setBack(STEPS.findIndex((s) => s.id === next) < current);
+    const index = STEPS.findIndex((s) => s.id === next);
+    setBack(index < current);
+    setReached((r) => Math.max(r, index));
     setStep(next);
     // The first three steps share the page top, so only the card changes there.
     const setup: Step[] = ["country", "org", "describe"];
@@ -92,6 +137,12 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
               )}
             >
               {i > 0 ? <span aria-hidden className="mr-1 h-px w-5 bg-border sm:w-8" /> : null}
+              <StepButton
+                // The three opening steps are always open; later ones once they have been reached.
+                enabled={i !== current && i <= Math.max(reached, 2)}
+                label={`Go to step ${i + 1}: ${s.label}`}
+                onClick={() => go(s.id)}
+              >
               <span
                 className={cn(
                   "flex size-6 items-center justify-center rounded-full border text-xs transition-colors duration-300 ease-out",
@@ -102,6 +153,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
                 {i < current ? <Check className="size-3.5" aria-label="Done" /> : i + 1}
               </span>
               <span className={cn(i !== current && "max-sm:sr-only")}>{s.label}</span>
+              </StepButton>
             </li>
           ))}
         </ol>
@@ -204,6 +256,8 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
                 // Country and organisation are asked once and kept for the next check.
                 setAnswers({ ...emptyAnswers(), country: answers.country, org_type: answers.org_type });
                 setEvidence({});
+                setFormMode("wizard");
+                setReached(2);
                 go("describe");
               }}
             />
