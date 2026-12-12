@@ -1,6 +1,6 @@
 import { Check, Copy, Download, ExternalLink, Loader2, Plus, Sparkles } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -96,6 +96,7 @@ export function GuidelinePanel({ open, onOpenChange, guideline, onChange, onAppr
 }) {
   const [name, setName] = useState("");
   const [polishing, setPolishing] = useState(false);
+  const downloadOnApprove = useRef(false);
   const rewrite = useServerFn(rewriteGuideline);
   const approved = guideline.approval !== undefined;
   const editable = onChange !== undefined && !approved;
@@ -105,6 +106,13 @@ export function GuidelinePanel({ open, onOpenChange, guideline, onChange, onAppr
     document.documentElement.classList.add("print-guideline");
     return () => document.documentElement.classList.remove("print-guideline");
   }, [open]);
+  // Approving also downloads: print only once the approved badge has replaced the draft one.
+  useEffect(() => {
+    if (!approved || !downloadOnApprove.current) return;
+    downloadOnApprove.current = false;
+    const frame = requestAnimationFrame(() => window.print());
+    return () => cancelAnimationFrame(frame);
+  }, [approved]);
 
   const polish = async () => {
     const lines = rewritableLines(guideline);
@@ -144,10 +152,10 @@ export function GuidelinePanel({ open, onOpenChange, guideline, onChange, onAppr
       </SheetDescription>
       <GuidelineDocument guideline={guideline} {...(onChange ? { onChange } : {})} />
       {onApprove && !approved ? <form className="border-t px-6 py-6 sm:px-12 print:hidden"
-        onSubmit={(e) => { e.preventDefault(); if (name.trim()) onApprove({ ...guideline, approval: { by: name.trim(), on: new Date().toISOString().slice(0, 10) } }); }}>
+        onSubmit={(e) => { e.preventDefault(); if (name.trim()) { downloadOnApprove.current = true; onApprove({ ...guideline, approval: { by: name.trim(), on: new Date().toISOString().slice(0, 10) } }); } }}>
         <Label htmlFor="approved-by">Approved by (name and role)</Label>
         <Input id="approved-by" className="mt-2" value={name} onChange={(e) => setName(e.target.value)} placeholder="Anna Berg, IT manager" maxLength={120} />
-        <Button type="submit" className="mt-4" disabled={!name.trim()}><Check aria-hidden /> Approve and publish</Button>
+        <Button type="submit" className="mt-4" disabled={!name.trim()}><Download aria-hidden /> Approve and download guideline</Button>
       </form> : null}
     </SheetContent>
   </Sheet>;
