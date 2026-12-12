@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { guessCountry } from "@/lib/assessment/country";
 import { assess } from "@/lib/assessment/engine";
 import { emptyAnswers, type Answers } from "@/lib/assessment/schema";
 import { validateExtraction } from "@/lib/assessment/validate";
@@ -10,6 +11,7 @@ const make = (over: Partial<Answers>): Answers => ({ ...emptyAnswers(), ...over 
 
 // Safe baseline: a company using a writing tool internally with no personal data.
 const SAFE = make({
+  country: "SE",
   org_type: "company",
   involvement: "use_as_is",
   purposes: ["writing_assist"],
@@ -25,7 +27,7 @@ describe("rule engine", () => {
   it("is green when nothing is risky and nothing is unknown", () => {
     const result = assess(SAFE, { today: TODAY });
     expect(result.light).toBe("green");
-    expect(result.packs).toEqual(["base"]);
+    expect(result.packs).toEqual(["base", "national_se"]);
     expect(ids(result)).toContain("AIA-LITERACY");
   });
 
@@ -82,7 +84,7 @@ describe("rule engine", () => {
     expect(withPolicy.fired.find((r) => r.id === "POL-NO-TRAINING")?.then.fix).toMatch(/opt-out/);
   });
 
-  it("a startup using ChatGPT for support loads the base pack only", () => {
+  it("a startup using ChatGPT for support gets no sector pack", () => {
     const startup = make({
       ...SAFE,
       org_type: "startup",
@@ -94,11 +96,56 @@ describe("rule engine", () => {
       dpa_signed: "no",
     });
     const result = assess(startup, { today: TODAY });
-    expect(result.packs).toEqual(["base"]);
+    expect(result.packs).toEqual(["base", "national_se"]);
     expect(result.light).toBe("amber");
     expect(result.riskClass).toBe("minimal");
     expect(ids(result)).toEqual(expect.arrayContaining(["GDPR-DPA", "GDPR-TRANSFER"]));
     expect(ids(result)).not.toContain("GDPR-DPIA");
+  });
+
+  it("an unknown country keeps the answer amber", () => {
+    const result = assess(make({ ...SAFE, country: "unknown" }), { today: TODAY });
+    expect(result.light).toBe("amber");
+    expect(result.unknownFields).toEqual(["country"]);
+  });
+
+  it("Swedish rules load only for Sweden; other EU countries get a not-covered note", () => {
+    const authority = make({ ...SAFE, org_type: "public_authority", data_categories: ["personal", "classified"], data_location: "eu", vendor_trains_on_data: "no", dpa_signed: "yes" });
+    const se = assess(authority, { today: TODAY });
+    expect(se.packs).toEqual(["base", "national_se", "public_sector"]);
+    expect(ids(se)).toEqual(expect.arrayContaining(["SE-SUPERVISION", "SE-SECRECY", "SE-CLASSIFIED", "LOU-REQUIREMENTS"]));
+    expect(se.light).toBe("red");
+
+    const de = assess({ ...authority, country: "DE" }, { today: TODAY });
+    expect(de.packs).toEqual(["base", "public_sector"]);
+    expect(ids(de)).toContain("NATIONAL-NOT-COVERED");
+    expect(ids(de).filter((id) => id.startsWith("SE-") || id.startsWith("LOU-"))).toEqual([]);
+
+    const outside = assess(make({ ...SAFE, country: "non_eu" }), { today: TODAY });
+    expect(ids(outside)).toContain("NON-EU-SCOPE");
+    expect(ids(outside)).not.toContain("NATIONAL-NOT-COVERED");
+  });
+
+  it("guesses the country from the browser language", () => {
+    expect(guessCountry(["sv-SE", "en"])).toBe("SE");
+    expect(guessCountry(["en-US", "sv"])).toBe("SE");
+    expect(guessCountry(["de"])).toBe("DE");
+    expect(guessCountry(["en-US"])).toBe("unknown");
+  });
+
+  it("ticking every amber step turns the light green, but stops and unknowns cannot be ticked away", () => {
+    const startup = make({ ...SAFE, data_categories: ["personal"], data_location: "non_eu", vendor_trains_on_data: "no", dpa_signed: "no" });
+    const before = assess(startup, { today: TODAY });
+    expect(before.light).toBe("amber");
+    expect(before.openSteps).toBe(2);
+    const one = assess(startup, { today: TODAY, doneIds: ["GDPR-DPA"] });
+    expect(one.light).toBe("amber");
+    expect(one.openSteps).toBe(1);
+    expect(assess(startup, { today: TODAY, doneIds: ["GDPR-DPA", "GDPR-TRANSFER"] }).light).toBe("green");
+
+    const red = make({ ...SAFE, purposes: ["social_scoring"] });
+    expect(assess(red, { today: TODAY, doneIds: ["AIA-PROHIBITED"] }).light).toBe("red");
+    expect(assess(emptyAnswers(), { today: TODAY, doneIds: ["UNKNOWNS"] }).light).toBe("amber");
   });
 
   it("prohibited purposes are red", () => {

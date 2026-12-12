@@ -2,15 +2,16 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { DescribeStep } from "@/components/assessment/DescribeStep";
-import { FormStep } from "@/components/assessment/FormStep";
+import { FormStep, type FormMode } from "@/components/assessment/FormStep";
 import { ResultView } from "@/components/assessment/ResultView";
 import { TrafficLight } from "@/components/assessment/TrafficLight";
+import { guessCountry } from "@/lib/assessment/country";
 import { emptyAnswers, type Answers, type Evidence } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Greenlight — Can we use this AI tool?";
 const DESCRIPTION =
-  "Describe the AI tool you want to buy or integrate and get a clear green, amber or red answer under the EU AI Act and GDPR, with the steps that turn it into a yes.";
+  "For municipalities and companies buying AI tools: describe the tool and get a clear green, amber or red answer under the EU AI Act, GDPR and Swedish law, with the steps that turn it into a yes.";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
@@ -31,8 +32,8 @@ export const Route = createFileRoute("/")({
 type Step = "describe" | "form" | "result";
 const STEPS: { id: Step; label: string }[] = [
   { id: "describe", label: "Describe" },
-  { id: "form", label: "Check the facts" },
-  { id: "result", label: "Answer" },
+  { id: "form", label: "Check" },
+  { id: "result", label: "Decide" },
 ];
 
 function Index() {
@@ -40,6 +41,11 @@ function Index() {
   const [text, setText] = useState("");
   const [answers, setAnswers] = useState<Answers>(emptyAnswers);
   const [evidence, setEvidence] = useState<Evidence>({});
+  const [formMode, setFormMode] = useState<FormMode>("wizard");
+
+  // Pre-fill the country from the browser when the description did not state it. Always editable.
+  const withCountry = (a: Answers): Answers =>
+    a.country === "unknown" ? { ...a, country: guessCountry(navigator.languages) } : a;
 
   const go = (next: Step) => {
     setStep(next);
@@ -49,7 +55,7 @@ function Index() {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b">
+      <header className="border-b print:hidden">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-4">
           <TrafficLight light="green" size="sm" />
           <span className="font-display text-lg font-semibold">Greenlight</span>
@@ -63,12 +69,12 @@ function Index() {
         <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">
           Can we use this AI tool?
         </h1>
-        <p className="mt-3 max-w-prose text-lg text-muted-foreground">
-          For companies buying or integrating AI. A clear green, amber or red, and exactly what is
-          missing for a yes.
+        <p className="mt-3 max-w-prose text-lg text-muted-foreground print:hidden">
+          For municipalities and companies buying AI tools. A clear green, amber or red, and exactly
+          what is missing for a yes. You decide; we make the way there faster.
         </p>
 
-        <ol className="mt-8 mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <ol className="mt-8 mb-6 flex print:hidden flex-wrap gap-x-6 gap-y-2 text-sm">
           {STEPS.map((s, i) => (
             <li
               key={s.id}
@@ -96,18 +102,22 @@ function Index() {
             text={text}
             onTextChange={setText}
             onRead={(read, readEvidence) => {
-              setAnswers(read);
+              setAnswers(withCountry(read));
               setEvidence(readEvidence);
+              setFormMode("review");
               go("form");
             }}
             onSkip={() => {
               setEvidence({});
+              setAnswers(withCountry);
+              setFormMode("wizard");
               go("form");
             }}
           />
         ) : null}
         {step === "form" ? (
           <FormStep
+            mode={formMode}
             answers={answers}
             evidence={evidence}
             onChange={setAnswers}
@@ -118,7 +128,10 @@ function Index() {
         {step === "result" ? (
           <ResultView
             answers={answers}
-            onEdit={() => go("form")}
+            onEdit={() => {
+              setFormMode("review");
+              go("form");
+            }}
             onRestart={() => {
               setText("");
               setAnswers(emptyAnswers());

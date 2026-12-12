@@ -1,29 +1,34 @@
-import { ArrowLeft, ExternalLink, RotateCcw } from "lucide-react";
+import { ArrowLeft, Ban, Check, Copy, ExternalLink, ListChecks, Printer, RotateCcw } from "lucide-react";
 import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
-import { assess, type FiredRule } from "@/lib/assessment/engine";
-import { questionFor } from "@/lib/assessment/questions";
+import { assess, canTick, type FiredRule } from "@/lib/assessment/engine";
+import { UNKNOWN_TODO } from "@/lib/assessment/questions";
 import { POLICY_RULES, type Layer, type Light, type PackId } from "@/lib/assessment/rules";
 import { SCHEMA_VERSION, type Answers } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
 import { TrafficLight } from "./TrafficLight";
 
-const VERDICT: Record<Light, { title: string; text: string; tone: string }> = {
+const VERDICT: Record<Light, { word: string; icon: typeof Check; text: string; tone: string }> = {
   green: {
-    title: "Yes, go ahead",
+    word: "Go",
+    icon: Check,
     text: "Only the standard notes below apply.",
     tone: "bg-signal-green-soft border-signal-green/40",
   },
   amber: {
-    title: "Yes, but not yet",
-    text: "You can use it once the steps below are done.",
+    word: "Go after steps",
+    icon: ListChecks,
+    text: "You can use it once the steps below are done. Tick them off as you go.",
     tone: "bg-signal-amber-soft border-signal-amber/50",
   },
   red: {
-    title: "No, not as described",
+    word: "Stop",
+    icon: Ban,
     text: "Something in the plan has to change first. Each stop below says what.",
     tone: "bg-signal-red-soft border-signal-red/40",
   },
@@ -36,47 +41,58 @@ const RISK = {
   minimal: "Minimal risk",
 };
 const PACK: Record<PackId, string> = {
-  base: "AI Act + GDPR",
-  public_sector: "Public sector (Sweden)",
+  base: "EU: AI Act + GDPR",
+  national_se: "Sweden",
+  public_sector: "Public sector",
   hr: "HR",
   schools: "Schools",
   policy: "Your policy",
 };
-const LAYERS: { layer: Layer; title: string; text: string }[] = [
-  { layer: "law", title: "1. What the law requires", text: "From reviewed rule files. Each rule names its article." },
-  { layer: "advice", title: "2. What we recommend", text: "Good practice. Not legally required." },
-  { layer: "policy", title: "3. What your organisation decided", text: "Your own rules. They can only make the answer stricter." },
+const LAYERS: { layer: Layer; label: string; title: string; text: string; band: string; badge: string }[] = [
+  {
+    layer: "law",
+    label: "Must",
+    title: "What the law requires",
+    text: "From reviewed rule files. Each rule names its article.",
+    band: "border-l-layer-law",
+    badge: "bg-layer-law",
+  },
+  {
+    layer: "advice",
+    label: "Should",
+    title: "What we recommend",
+    text: "Good practice. Not legally required.",
+    band: "border-l-layer-advice",
+    badge: "bg-layer-advice",
+  },
+  {
+    layer: "policy",
+    label: "Your rule",
+    title: "What your organisation decided",
+    text: "Your own rules. They can only make the answer stricter.",
+    band: "border-l-layer-policy",
+    badge: "bg-layer-policy",
+  },
 ];
-const DOT: Record<Light, string> = { green: "bg-signal-green", amber: "bg-signal-amber", red: "bg-signal-red" };
-const ORDER: Record<Light, number> = { red: 0, amber: 1, green: 2 };
 
-function RuleCard({ rule, unknowns }: { rule: FiredRule; unknowns: string[] }) {
+function Why({ rule }: { rule: FiredRule }) {
+  const [open, setOpen] = useState(false);
   return (
-    <li className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 py-4">
-      <span className={cn("mt-1.5 size-2.5 rounded-full", DOT[rule.then.light])} aria-hidden />
-      <div className="min-w-0">
-        <p className="font-medium">
-          {rule.title}
-          <span className="sr-only"> ({rule.then.light})</span>
-        </p>
-        <p className="mt-1 text-sm">{rule.then.obligation}</p>
-        {rule.id === "UNKNOWNS" ? (
-          <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm">
-            {unknowns.map((u) => (
-              <li key={u}>{u}</li>
-            ))}
-          </ul>
-        ) : null}
-        {rule.then.fix ? (
-          <p className="mt-2 text-sm">
-            <strong className="font-medium">What would change this:</strong> {rule.then.fix}
-          </p>
-        ) : null}
-        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className="mt-2 cursor-pointer text-sm underline underline-offset-2 print:hidden"
+      >
+        {open ? "Hide why" : "Why?"}
+      </button>
+      {/* Always printed, so the brief stays traceable. */}
+      <div className={cn("mt-2", open ? "block" : "hidden print:block")}>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
           <span>{rule.id}</span>
           <span>
-            {rule.law}
-            {rule.article !== "—" ? `, ${rule.article}` : ""}
+            {rule.law}, {rule.article}
           </span>
           {rule.source_url ? (
             <a
@@ -89,8 +105,6 @@ function RuleCard({ rule, unknowns }: { rule: FiredRule; unknowns: string[] }) {
             </a>
           ) : null}
           <span>Reviewed {rule.reviewed}</span>
-          {rule.then.owner ? <span>Owner: {rule.then.owner}</span> : null}
-          {rule.then.effort ? <span>Effort: {rule.then.effort}</span> : null}
         </p>
         {rule.stale ? (
           <p className="mt-1 text-xs text-signal-amber-ink">
@@ -98,7 +112,17 @@ function RuleCard({ rule, unknowns }: { rule: FiredRule; unknowns: string[] }) {
           </p>
         ) : null}
       </div>
-    </li>
+    </>
+  );
+}
+
+function Tags({ rule }: { rule: FiredRule }) {
+  if (!rule.then.owner && !rule.then.effort) return null;
+  return (
+    <span className="ml-2 inline-flex gap-1.5 align-middle text-xs font-normal text-muted-foreground">
+      {rule.then.owner ? <span className="rounded-sm border px-1.5 py-0.5">{rule.then.owner}</span> : null}
+      {rule.then.effort ? <span className="rounded-sm border px-1.5 py-0.5">{rule.then.effort}</span> : null}
+    </span>
   );
 }
 
@@ -112,80 +136,170 @@ export function ResultView({
   onRestart: () => void;
 }) {
   const [policyIds, setPolicyIds] = useState<string[]>([]);
-  const result = useMemo(() => assess(answers, { policyIds }), [answers, policyIds]);
+  const [doneIds, setDoneIds] = useState<string[]>([]);
+  const result = useMemo(() => assess(answers, { policyIds, doneIds }), [answers, policyIds, doneIds]);
   const verdict = VERDICT[result.light];
-  const unknowns = result.unknownFields.map((f) => questionFor(f)?.title ?? f);
-  const steps = result.fired
-    .filter((r) => r.then.light !== "green")
-    .sort((a, b) => ORDER[a.then.light] - ORDER[b.then.light]);
+  const Icon = verdict.icon;
+  const n = result.openSteps;
+  const title =
+    result.light === "green"
+      ? "Yes, go ahead"
+      : result.light === "red"
+        ? "No, not as described"
+        : `Yes, after ${n} ${n === 1 ? "step" : "steps"}`;
   const toolName = answers.tool.name.trim() || "this tool";
+  const stops = result.fired.filter((r) => r.then.light === "red");
+  const steps = result.fired.filter(canTick);
+  const tender = result.packs.includes("public_sector")
+    ? result.fired.flatMap((r) => (r.then.tender ? [r.then.tender] : []))
+    : [];
 
   return (
     <div className="space-y-6">
-      <section
-        aria-live="polite"
-        className={cn("rounded-lg border p-6 shadow-sheet sm:p-8", verdict.tone)}
-      >
+      <p className="hidden text-sm print:block">
+        Decision brief · {new Date().toISOString().slice(0, 10)} · Rule packs:{" "}
+        {result.packs.map((p) => PACK[p]).join(", ")} · Schema version {SCHEMA_VERSION}
+      </p>
+
+      <section aria-live="polite" className={cn("rounded-lg border p-6 shadow-sheet sm:p-8", verdict.tone)}>
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-6">
           <TrafficLight light={result.light} />
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Can we use {toolName}?</p>
-            <h2 data-testid="verdict" className="font-display text-3xl font-semibold sm:text-4xl">
-              {verdict.title}
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
+              <Icon className="size-4" /> <span data-testid="verdict-word">{verdict.word}</span>
+            </p>
+            <h2 data-testid="verdict" className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+              {title}
             </h2>
             <p className="mt-1">{verdict.text}</p>
           </div>
         </div>
-        <dl className="mt-6 grid gap-4 border-t border-foreground/10 pt-5 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-muted-foreground">Your role</dt>
-            <dd className="font-medium">{ROLE[result.role]}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">AI Act risk class</dt>
-            <dd className="font-medium">{RISK[result.riskClass]}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Rule packs used</dt>
-            <dd className="font-medium">{result.packs.map((p) => PACK[p]).join(" · ")}</dd>
-          </div>
-        </dl>
       </section>
 
-      {steps.length > 0 ? (
+      {stops.length + steps.length + result.unknownFields.length > 0 ? (
         <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
           <h3 className="font-display text-xl font-semibold">What is missing for a yes</h3>
-          <ol className="mt-4 space-y-3">
-            {steps.map((rule, i) => (
-              <li key={rule.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 text-sm">
-                <span
-                  className={cn(
-                    "flex size-6 items-center justify-center rounded-full font-mono text-xs text-primary-foreground",
-                    rule.then.light === "red" ? "bg-signal-red" : "bg-signal-amber-ink",
-                  )}
-                >
-                  {i + 1}
-                </span>
-                <span className="min-w-0">
-                  <strong className="font-medium">{rule.title}.</strong>{" "}
-                  {rule.then.fix ?? rule.then.obligation}
-                  {rule.id === "UNKNOWNS" ? ` ${unknowns.join(" · ")}` : ""}
-                </span>
+          <ul className="mt-4 space-y-4">
+            {stops.map((rule) => (
+              <li key={rule.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <Ban className="mt-0.5 size-5 text-signal-red" aria-hidden />
+                <div className="min-w-0">
+                  <p className="font-medium">Stop: {rule.title}</p>
+                  <p className="mt-0.5 text-sm">{rule.then.obligation}</p>
+                  {rule.then.fix ? (
+                    <p className="mt-1 text-sm">
+                      <strong className="font-medium">What would change this:</strong> {rule.then.fix}
+                    </p>
+                  ) : null}
+                </div>
               </li>
             ))}
-          </ol>
+            {result.unknownFields.map((field) => (
+              <li key={field} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <span className="mt-0.5 flex size-5 items-center justify-center rounded-sm border border-dashed border-signal-amber-ink font-mono text-xs text-signal-amber-ink">
+                  ?
+                </span>
+                <div className="min-w-0">
+                  <p className="font-medium">{UNKNOWN_TODO[field]}</p>
+                  <button
+                    type="button"
+                    onClick={onEdit}
+                    className="cursor-pointer text-sm underline underline-offset-2 print:hidden"
+                  >
+                    Fill it in when you know
+                  </button>
+                </div>
+              </li>
+            ))}
+            {steps.map((rule) => (
+              <li key={rule.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
+                <Checkbox
+                  id={`step-${rule.id}`}
+                  className="mt-0.5 size-5"
+                  checked={rule.done}
+                  onCheckedChange={(on) =>
+                    setDoneIds((ids) => (on === true ? [...ids, rule.id] : ids.filter((id) => id !== rule.id)))
+                  }
+                />
+                <div className={cn("min-w-0", rule.done && "text-muted-foreground")}>
+                  <label htmlFor={`step-${rule.id}`} className={cn("cursor-pointer font-medium", rule.done && "line-through")}>
+                    {rule.title}
+                  </label>
+                  <Tags rule={rule} />
+                  <p className="mt-0.5 text-sm">{rule.then.obligation}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
-      {LAYERS.map(({ layer, title, text }) => {
-        const rules = result.fired.filter((r) => r.layer === layer);
+      {tender.length > 0 ? (
+        <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+            <div className="min-w-0">
+              <h3 className="font-display text-xl font-semibold">For the tender documents</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Requirements ready to paste into the procurement, taken from the rules that apply.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              className="print:hidden"
+              onClick={() =>
+                navigator.clipboard
+                  .writeText(tender.map((t) => `- ${t}`).join("\n"))
+                  .then(() => toast.success("Requirements copied"))
+                  .catch(() => toast.error("Couldn't copy. Select the text instead."))
+              }
+            >
+              <Copy /> Copy
+            </Button>
+          </div>
+          <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm">
+            {tender.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {LAYERS.map(({ layer, label, title: layerTitle, text, band, badge }) => {
+        const rules = result.fired.filter((r) => r.layer === layer && r.id !== "UNKNOWNS");
         return (
-          <section key={layer} className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
-            <h3 className="font-display text-xl font-semibold">{title}</h3>
+          <section
+            key={layer}
+            data-testid={`layer-${layer}`}
+            className={cn("rounded-lg border border-l-4 bg-card p-6 shadow-sheet sm:p-8", band)}
+          >
+            <span className={cn("rounded-sm px-2 py-0.5 text-xs font-medium text-primary-foreground", badge)}>
+              {label}
+            </span>
+            <h3 className="mt-2 font-display text-xl font-semibold">{layerTitle}</h3>
             <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+            {layer === "law" ? (
+              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                <div>
+                  <dt className="text-muted-foreground">Your role</dt>
+                  <dd className="font-medium">{ROLE[result.role]}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">AI Act risk class</dt>
+                  <dd className="font-medium">{RISK[result.riskClass]}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Rule packs used</dt>
+                  <dd className="font-medium">{result.packs.map((p) => PACK[p]).join(" · ")}</dd>
+                </div>
+              </dl>
+            ) : null}
             {layer === "policy" ? (
-              <div className="mt-5 space-y-3 rounded-md bg-muted p-4">
-                <p className="text-sm font-medium">Example rules. Switch one on to see its effect.</p>
+              <div className="mt-5 space-y-3 rounded-md bg-muted p-4 print:hidden">
+                <p className="text-sm font-medium">
+                  Template of common rules. Switch on the ones your organisation has.
+                </p>
                 {POLICY_RULES.map((rule) => (
                   <label key={rule.id} className="flex items-center gap-3 text-sm">
                     <Switch
@@ -202,7 +316,14 @@ export function ResultView({
             {rules.length > 0 ? (
               <ul className="mt-3 divide-y">
                 {rules.map((rule) => (
-                  <RuleCard key={rule.id} rule={rule} unknowns={unknowns} />
+                  <li key={rule.id} className="py-4">
+                    <p className="font-medium">
+                      {rule.title}
+                      <Tags rule={rule} />
+                    </p>
+                    <p className="mt-1 text-sm">{rule.then.obligation}</p>
+                    <Why rule={rule} />
+                  </li>
                 ))}
               </ul>
             ) : (
@@ -214,7 +335,7 @@ export function ResultView({
         );
       })}
 
-      <details className="rounded-lg border bg-card p-6 shadow-sheet">
+      <details className="rounded-lg border bg-card p-6 shadow-sheet print:hidden">
         <summary className="cursor-pointer font-medium">The facts this answer is based on</summary>
         <p className="mt-2 text-sm text-muted-foreground">
           These fields are all the rules ever see. Schema version {SCHEMA_VERSION}.
@@ -224,7 +345,10 @@ export function ResultView({
         </pre>
       </details>
 
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3 print:hidden">
+        <Button size="lg" onClick={() => window.print()}>
+          <Printer /> Export decision brief
+        </Button>
         <Button variant="outline" size="lg" onClick={onEdit}>
           <ArrowLeft /> Change the answers
         </Button>
@@ -233,8 +357,8 @@ export function ResultView({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        This is decision support, not legal advice. Rules cover the EU AI Act, GDPR and, for public
-        bodies, Swedish law.
+        This is decision support, not legal advice. You decide; this shows what applies and what is
+        missing. Rules cover the EU AI Act, GDPR and, for Sweden, national law.
       </p>
     </div>
   );

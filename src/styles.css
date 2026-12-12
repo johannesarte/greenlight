@@ -41,6 +41,9 @@
   --color-signal-red: var(--signal-red);
   --color-signal-red-soft: var(--signal-red-soft);
   --color-signal-off: var(--signal-off);
+  --color-layer-law: var(--layer-law);
+  --color-layer-advice: var(--layer-advice);
+  --color-layer-policy: var(--layer-policy);
   --shadow-sheet: var(--shadow-sheet);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -114,6 +117,10 @@
   --signal-red: oklch(0.55 0.2 27);
   --signal-red-soft: oklch(0.95 0.035 27);
   --signal-off: oklch(0.36 0.03 265);
+  /* Fixed bands so "must", "should" and "your rule" are never confused. */
+  --layer-law: oklch(0.27 0.06 265);
+  --layer-advice: oklch(0.58 0.09 205);
+  --layer-policy: oklch(0.5 0.14 320);
   --shadow-sheet: 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
     0 12px 32px -18px color-mix(in oklab, var(--foreground) 28%, transparent);
   --chart-1: oklch(0.646 0.222 41.116);
@@ -176,5 +183,6 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans);
+    print-color-adjust: exact;
   }
 }

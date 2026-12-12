@@ -36,3 +36,5 @@ use the editor.
 - The engine is pure and deterministic (no AI, no I/O) and every rule change gets a case in `src/test/assessment.test.ts`. Why: the result must be explainable and testable.
 - AI appears only in `src/lib/translate.server.ts`, filling the schema in `src/lib/assessment/schema.ts`; its output always passes `validateExtraction` before reaching the engine. Why: catches invented facts.
 - Changing a field or enum means updating schema, questions, AI JSON schema and rules together, and bumping `SCHEMA_VERSION`.
+- Packs load in a fixed order in `engine.ts`: EU base, national pack by `country`, sector packs, own policy; national rules never go in the base pack. Why: EU law is the same text in every member state.
+- Ticked steps are an engine input (`doneIds`), and only amber rules other than `UNKNOWNS` can be ticked. Why: the light must stay a pure function of facts, never UI state.

@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   AFFECTED_GROUPS,
+  COUNTRIES,
   DATA_CATEGORIES,
   DATA_LOCATIONS,
   DECISIONS,
@@ -33,6 +34,7 @@ Rules:
 - For every field you fill, add an evidence entry with the field name, the exact words copied from the text that support it, and your confidence from 0 to 1.
 - Quotes must be copied character for character from the text, in its original language.
 - Do not give legal advice, risk levels or law references. Only fill the fields.
+- country is the two-letter code of the country the organisation is in, "non_eu" when it is outside the EU and EEA, and "unknown" unless the text says where the organisation is.
 - tool.name is the product name as written in the text, or an empty string. tool.vendor only if the text names the vendor, otherwise null.`;
 
 const en = (values: readonly string[]) => ({ type: "string", enum: [...values] });
@@ -43,6 +45,7 @@ const JSON_SCHEMA = {
   additionalProperties: false,
   required: [...FIELD_KEYS, "tool", "evidence"],
   properties: {
+    country: en(COUNTRIES),
     org_type: en(ORG_TYPES),
     tool: {
       type: "object",

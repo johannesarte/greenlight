@@ -1,5 +1,5 @@
 import { RULES, type Condition, type Light, type PackId, type Rule } from "./rules";
-import type { Answers, FieldKey } from "./schema";
+import { EU_COUNTRIES, type Answers, type FieldKey } from "./schema";
 
 export type Role = "deployer" | "provider" | "unknown";
 export type RiskClass = "prohibited" | "high_risk" | "transparency" | "minimal";
@@ -8,6 +8,8 @@ type Facts = Record<string, string | readonly string[] | number>;
 export interface FiredRule extends Rule {
   /** True when the rule was last reviewed more than six months ago. */
   stale: boolean;
+  /** True when the user ticked this step as done. Only amber steps can be ticked. */
+  done: boolean;
 }
 
 export interface Assessment {
@@ -17,7 +19,12 @@ export interface Assessment {
   packs: PackId[];
   fired: FiredRule[];
   unknownFields: FieldKey[];
+  /** Steps still open: unticked amber and red rules plus one per unknown fact. */
+  openSteps: number;
 }
+
+/** Red rules need the plan to change and unknown facts need an answer, so neither can be ticked off. */
+export const canTick = (rule: Rule) => rule.then.light === "amber" && rule.id !== "UNKNOWNS";
 
 const ANNEX_III = [
   "recruitment",
@@ -63,7 +70,7 @@ function riskClassOf(a: Answers): RiskClass {
 
 function unknownFieldsOf(a: Answers, personalData: string): FieldKey[] {
   const out: FieldKey[] = [];
-  const single: FieldKey[] = ["org_type", "involvement", "decision_about_people", "scale", "human_override"];
+  const single: FieldKey[] = ["country", "org_type", "involvement", "decision_about_people", "scale", "human_override"];
   // Vendor facts only matter once personal data is, or may be, involved.
   if (personalData !== "no") single.push("data_location", "vendor_trains_on_data", "dpa_signed");
   for (const key of single) if (a[key] === "unknown") out.push(key);
@@ -88,10 +95,19 @@ function matches(c: Condition, facts: Facts): boolean {
 
 export function assess(
   answers: Answers,
-  options: { policyIds?: readonly string[]; today?: Date } = {},
+  options: { policyIds?: readonly string[]; doneIds?: readonly string[]; today?: Date } = {},
 ): Assessment {
   const policyIds = options.policyIds ?? [];
+  const doneIds = options.doneIds ?? [];
   const today = options.today ?? new Date();
+  const national =
+    answers.country === "SE"
+      ? "se"
+      : answers.country === "non_eu" || answers.country === "unknown"
+        ? answers.country
+        : (EU_COUNTRIES as readonly string[]).includes(answers.country)
+          ? "none"
+          : "unknown";
 
   const isPublic = answers.org_type === "public_authority" || answers.org_type === "other_public";
   const role: Role =
@@ -124,13 +140,17 @@ export function assess(
     role,
     risk_class: riskClass,
     is_public: isPublic ? "yes" : "no",
+    national,
+    se_public: isPublic && national === "se" ? "yes" : "no",
     personal_data: personalData,
     dpia_criteria: dpiaCriteria,
     unknown_count: unknownFields.length,
   };
 
-  // Packs only ever add rules, so the base result never changes when a sector pack loads.
+  // Fixed order: EU base, national pack, sector packs, own policy. Packs only ever add rules,
+  // so the base result never changes when another pack loads.
   const packs: PackId[] = ["base"];
+  if (national === "se") packs.push("national_se");
   if (isPublic) packs.push("public_sector");
   if (hasAny(answers.purposes, ["recruitment", "worker_management"])) packs.push("hr");
   if (answers.purposes.includes("education_assessment") || answers.affected_groups.includes("children"))
@@ -145,12 +165,18 @@ export function assess(
   ).map((rule) => ({
     ...rule,
     stale: today.getTime() - new Date(rule.reviewed).getTime() > STALE_AFTER_MS,
+    done: canTick(rule) && doneIds.includes(rule.id),
   }));
 
-  const light = fired.reduce<Light>(
+  const open = fired.filter((rule) => !rule.done);
+  const light = open.reduce<Light>(
     (worst, rule) => (RANK[rule.then.light] > RANK[worst] ? rule.then.light : worst),
     "green",
   );
 
-  return { light, role, riskClass, packs, fired, unknownFields };
+  const openSteps =
+    open.filter((rule) => rule.then.light !== "green" && rule.id !== "UNKNOWNS").length +
+    unknownFields.length;
+
+  return { light, role, riskClass, packs, fired, unknownFields, openSteps };
 }

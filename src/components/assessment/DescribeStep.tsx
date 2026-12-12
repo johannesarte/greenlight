@@ -10,6 +10,10 @@ import { translateDescription } from "@/lib/translate.functions";
 
 const EXAMPLES = [
   {
+    label: "Municipality chatbot",
+    text: "Exempelkommun, a Swedish municipality, wants to procure an AI chatbot for citizen services on its website. Citizens write their names and questions about their cases, and the vendor uses conversations to improve its models.",
+  },
+  {
     label: "HR sorting applications",
     text: "HR wants to use ChatGPT to sort incoming job applications and suggest who to interview. A recruiter always makes the final call.",
   },
@@ -47,7 +51,7 @@ export function DescribeStep({
 
   return (
     <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">
-      <h2 className="font-display text-2xl font-semibold">Describe what you want to do</h2>
+      <h2 className="font-display text-2xl font-semibold">What do you want to use AI for?</h2>
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">
         Write it in your own words: which tool, what for, whose data. We turn it into a short form
         for you to check. The reading never decides anything; the answer comes from reviewed rules.
@@ -80,7 +84,7 @@ export function DescribeStep({
           {read.isPending ? null : <ArrowRight />}
         </Button>
         <Button variant="ghost" size="lg" onClick={onSkip} disabled={read.isPending}>
-          Skip and answer the questions myself
+          Answer step by step instead
         </Button>
       </div>
     </section>

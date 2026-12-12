@@ -3,7 +3,7 @@
 
 export type Light = "green" | "amber" | "red";
 export type Layer = "law" | "advice" | "policy";
-export type PackId = "base" | "public_sector" | "hr" | "schools" | "policy";
+export type PackId = "base" | "national_se" | "public_sector" | "hr" | "schools" | "policy";
 export type Owner = "Legal" | "IT" | "HR" | "Management";
 export type Effort = "Hours" | "Days" | "Weeks";
 
@@ -34,6 +34,8 @@ export interface Rule {
     effort?: Effort;
     /** For red rules: the change that would turn the light amber. */
     fix?: string;
+    /** Ready-to-paste requirement for tender documents, shown to public bodies. */
+    tender?: string;
   };
 }
 
@@ -54,6 +56,7 @@ const POLICY = { law: "Your policy", reviewed: "2026-12-12" };
 
 const personal: Condition = { field: "personal_data", equals: "yes" };
 const highRisk: Condition = { field: "risk_class", equals: "high_risk" };
+const sePublic: Condition = { field: "se_public", equals: "yes" };
 const sensitive: Condition = {
   field: "data_categories",
   contains_any: ["special_category", "biometric", "criminal"],
@@ -106,6 +109,8 @@ export const RULES: Rule[] = [
         "This purpose is listed as high-risk. Follow the vendor's instructions for use, appoint a trained person to oversee it, keep the logs for at least 6 months and tell staff and affected people that it is used. These duties apply from 2 December 2027.",
       owner: "Legal",
       effort: "Weeks",
+      tender:
+        "The vendor provides instructions for use and gives us access to the system's logs for at least six months.",
     },
   },
   {
@@ -151,6 +156,8 @@ export const RULES: Rule[] = [
         "Tell people they are talking to an AI, and label AI-generated or manipulated content you publish. This has applied since 2 August 2026.",
       owner: "IT",
       effort: "Hours",
+      tender:
+        "The tool clearly tells users that they are interacting with AI and marks AI-generated content as such.",
     },
   },
   {
@@ -184,6 +191,8 @@ export const RULES: Rule[] = [
         "Sign a data processing agreement with the vendor before any personal data goes in.",
       owner: "Legal",
       effort: "Days",
+      tender:
+        "The vendor signs a data processing agreement under GDPR Art. 28 before any personal data is processed.",
     },
   },
   {
@@ -200,6 +209,8 @@ export const RULES: Rule[] = [
         "Check that there is a legal basis for sending personal data outside the EU: the vendor's EU–US Data Privacy Framework certification or standard contractual clauses.",
       owner: "Legal",
       effort: "Days",
+      tender:
+        "Personal data is stored and processed within the EU/EEA, or the vendor documents a valid transfer mechanism for every transfer outside it.",
     },
   },
   {
@@ -366,7 +377,7 @@ export const RULES: Rule[] = [
     law_version: "2009:400",
     reviewed: "2026-12-12",
     title: "Secrecy check",
-    when: personal,
+    when: { all: [personal, sePublic] },
     then: {
       light: "amber",
       obligation:
@@ -386,12 +397,104 @@ export const RULES: Rule[] = [
     law_version: "2018:585",
     reviewed: "2026-12-12",
     title: "Classified information",
-    when: { field: "data_categories", contains_any: ["classified"] },
+    when: { all: [{ field: "data_categories", contains_any: ["classified"] }, sePublic] },
     then: {
       light: "red",
       obligation:
         "Classified information is not allowed in a commercial cloud tool without a protective security review.",
       fix: "Keep classified information out of the tool entirely.",
+    },
+  },
+
+  {
+    id: "LOU-REQUIREMENTS",
+    pack: "public_sector",
+    layer: "law",
+    law: "Swedish Public Procurement Act (LOU)",
+    article: "SFS 2016:1145",
+    source_url:
+      "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/lag-20161145-om-offentlig-upphandling_sfs-2016-1145/",
+    law_version: "2016:1145",
+    reviewed: "2026-12-12",
+    title: "Put the requirements in the tender",
+    when: sePublic,
+    then: {
+      light: "green",
+      obligation:
+        "Write the requirements listed under “For the tender documents” into the procurement, so the vendor commits to them in the contract.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+
+  // ---------- National pack: Sweden ----------
+  {
+    id: "SE-SUPERVISION",
+    pack: "national_se",
+    layer: "law",
+    law: "Swedish supervision",
+    article: "IMY; SOU 2025:101",
+    source_url: "https://www.imy.se/",
+    reviewed: "2026-12-12",
+    title: "Who supervises in Sweden",
+    when: { always: true },
+    then: {
+      light: "green",
+      obligation:
+        "IMY supervises data protection in Sweden; report personal data breaches there. Post- och telestyrelsen is proposed as the main AI Act supervisor, but is not yet designated.",
+    },
+  },
+  {
+    id: "SE-CHILD-CONSENT",
+    pack: "national_se",
+    layer: "law",
+    law: "Swedish Data Protection Act",
+    article: "SFS 2018:218, ch. 2 § 4 (GDPR Art. 8)",
+    source_url:
+      "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/lag-2018218-med-kompletterande-bestammelser_sfs-2018-218/",
+    law_version: "2018:218",
+    reviewed: "2026-12-12",
+    title: "Children's consent age is 13",
+    when: { all: [personal, { field: "affected_groups", contains_any: ["children"] }] },
+    then: {
+      light: "green",
+      obligation:
+        "In Sweden a child can consent to online services from the age of 13. For younger children a guardian must consent.",
+      owner: "Legal",
+      effort: "Hours",
+    },
+  },
+
+  // ---------- Country notes (EU base) ----------
+  {
+    id: "NATIONAL-NOT-COVERED",
+    pack: "base",
+    layer: "advice",
+    law: "Coverage",
+    article: "National law",
+    reviewed: "2026-12-12",
+    title: "National rules not covered yet",
+    when: { field: "national", equals: "none" },
+    then: {
+      light: "green",
+      obligation:
+        "The EU rules here apply the same in every member state, but your country's own rules are not covered yet. Check national law on supervision, public-sector secrecy and procurement separately.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
+    id: "NON-EU-SCOPE",
+    pack: "base",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 2(1)",
+    title: "Outside the EU",
+    when: { field: "national", equals: "non_eu" },
+    then: {
+      light: "green",
+      obligation:
+        "The AI Act still applies when the tool is offered in the EU or its output is used in the EU. Your own country's rules are outside what this assessment covers.",
     },
   },
 
@@ -442,7 +545,7 @@ export const RULES: Rule[] = [
     when: {
       all: [
         { field: "data_categories", contains_any: ["classified"] },
-        { field: "is_public", not: "yes" },
+        { field: "se_public", not: "yes" },
       ],
     },
     then: {
@@ -513,6 +616,22 @@ export const RULES: Rule[] = [
       obligation: "Turn on the vendor's opt-out from model training before anyone starts using the tool.",
       owner: "IT",
       effort: "Hours",
+    },
+  },
+  {
+    id: "REC-NO-TRAINING-CLAUSE",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Training on your data",
+    title: "Rule out training in the contract",
+    when: { all: [personal, { field: "vendor_trains_on_data", not: "no" }] },
+    then: {
+      light: "green",
+      obligation: "Write into the contract that the vendor may not train its models on your data.",
+      owner: "Legal",
+      effort: "Hours",
+      tender: "The vendor does not use our data to train or improve its models.",
     },
   },
   {

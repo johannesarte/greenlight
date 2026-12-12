@@ -138,8 +138,8 @@ export const QUESTIONS: Question[] = [
   {
     field: "dpa_signed",
     kind: "single",
-    title: "Is there a signed data processing agreement (DPA)?",
-    why: "Required whenever a vendor handles personal data for you.",
+    title: "Is there a signed agreement about how the vendor handles your data?",
+    why: "Often called a data processing agreement (DPA). Required whenever a vendor handles personal data for you.",
     options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, DONT_KNOW],
   },
   {
@@ -167,6 +167,23 @@ export const QUESTIONS: Question[] = [
     ],
   },
 ];
+
+/** "Don't know" never blocks: each unknown fact becomes one of these to-dos. */
+export const UNKNOWN_TODO: Record<FieldKey, string> = {
+  country: "Say which country your organisation is in",
+  org_type: "Find out what kind of organisation you count as",
+  involvement: "Decide whether you buy the tool as it is, adapt it or build your own",
+  purposes: "Write down what the tool will be used for",
+  decision_about_people: "Find out whether it will make or prepare decisions about people",
+  affected_groups: "List who is affected",
+  public_interaction: "Find out whether the public will talk to it or see what it makes",
+  data_categories: "Find out what data goes in",
+  data_location: "Ask the vendor where data is stored",
+  vendor_trains_on_data: "Ask the vendor whether it trains its AI on your data",
+  dpa_signed: "Ask Legal whether an agreement with the vendor about your data is signed",
+  scale: "Estimate how many people it affects",
+  human_override: "Find out whether a person can check and override the output",
+};
 
 export function questionFor(field: FieldKey): Question | undefined {
   return QUESTIONS.find((q) => q.field === field);

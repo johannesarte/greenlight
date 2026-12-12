@@ -1,8 +1,15 @@
 import { z } from "zod";
 
 // Bump when a field or enum value changes: the form, the AI prompt and the rules change together.
-export const SCHEMA_VERSION = "1.0.0";
+export const SCHEMA_VERSION = "1.1.0";
 
+// EU and EEA member states by ISO code, plus "non_eu" for everything else.
+export const EU_COUNTRIES = [
+  "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IS", "IE", "IT",
+  "LV", "LI", "LT", "LU", "MT", "NL", "NO", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
+] as const;
+export const COUNTRIES = [...EU_COUNTRIES, "non_eu", "unknown"] as const;
+export type Country = (typeof COUNTRIES)[number];
 export const ORG_TYPES = ["company", "startup", "public_authority", "other_public", "unknown"] as const;
 export const INVOLVEMENTS = ["use_as_is", "customise", "build", "rebrand", "unknown"] as const;
 export const PURPOSES = [
@@ -46,6 +53,7 @@ export const SCALES = ["small", "medium", "large", "unknown"] as const;
 export const HUMAN_OVERRIDES = ["always", "sometimes", "never", "unknown"] as const;
 
 export const answersSchema = z.object({
+  country: z.enum(COUNTRIES),
   org_type: z.enum(ORG_TYPES),
   tool: z.object({ name: z.string(), vendor: z.string().nullable() }),
   involvement: z.enum(INVOLVEMENTS),
@@ -65,6 +73,7 @@ export type Answers = z.infer<typeof answersSchema>;
 export type FieldKey = Exclude<keyof Answers, "tool">;
 
 export const FIELD_KEYS = [
+  "country",
   "org_type",
   "involvement",
   "purposes",
@@ -83,6 +92,7 @@ export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: num
 
 export function emptyAnswers(): Answers {
   return {
+    country: "unknown",
     org_type: "unknown",
     tool: { name: "", vendor: null },
     involvement: "unknown",
