@@ -63,7 +63,9 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
         {step === "describe" ? (
           <p className="mx-auto mt-6 max-w-2xl text-center text-lg text-muted-foreground">
             For municipalities and companies buying AI tools. A clear green, amber or red, and
-            exactly what is missing for a yes. You decide; we make the way there faster.
+            exactly what is missing for a yes, checked against the EU AI Act, GDPR and national
+            rules such as Swedish procurement and secrecy law, each with a link to its source.
+            You decide; we make the way there faster.
           </p>
         ) : null}
 
