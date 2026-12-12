@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Bump when a field or enum value changes: the form, the AI prompt and the rules change together.
-export const SCHEMA_VERSION = "1.2.0";
+export const SCHEMA_VERSION = "1.3.0";
 
 // EU and EEA member states by ISO code, plus "non_eu" for everything else.
 export const EU_COUNTRIES = [
@@ -73,6 +73,7 @@ export const answersSchema = z.object({
   retention: z.enum(RETENTIONS),
   vendor_jurisdiction: z.enum(JURISDICTIONS),
   subprocessors: z.enum(SUBPROCESSORS),
+  gpai_code_signed: z.enum(YES_NO_UNKNOWN),
   scale: z.enum(SCALES),
   human_override: z.enum(HUMAN_OVERRIDES),
 });
@@ -96,6 +97,7 @@ export const FIELD_KEYS = [
   "retention",
   "vendor_jurisdiction",
   "subprocessors",
+  "gpai_code_signed",
   "scale",
   "human_override",
 ] as const satisfies readonly FieldKey[];
@@ -121,6 +123,7 @@ export function emptyAnswers(): Answers {
     retention: "unknown",
     vendor_jurisdiction: "unknown",
     subprocessors: "unknown",
+    gpai_code_signed: "unknown",
     scale: "unknown",
     human_override: "unknown",
   };

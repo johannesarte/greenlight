@@ -193,6 +193,14 @@ export const QUESTIONS: Question[] = [
     ],
   },
   {
+    field: "gpai_code_signed",
+    kind: "single",
+    vendorDetail: true,
+    title: "Has the maker of the AI model signed the EU code of practice?",
+    why: "The General-Purpose AI Code of Practice is voluntary. A good sign, not a requirement for you.",
+    options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, DONT_KNOW],
+  },
+  {
     field: "scale",
     kind: "single",
     title: "Roughly how many people will it affect?",
@@ -235,6 +243,7 @@ export const UNKNOWN_TODO: Record<FieldKey, string> = {
   retention: "Ask the vendor how long it keeps your data",
   vendor_jurisdiction: "Find out which country's law the vendor is under",
   subprocessors: "Ask the vendor which other companies handle your data",
+  gpai_code_signed: "Ask the vendor whether the AI model's maker has signed the EU code of practice",
   scale: "Estimate how many people it affects",
   human_override: "Find out whether a person can check and override the output",
 };

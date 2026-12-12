@@ -40,6 +40,7 @@ Rules:
 - retention is how long the vendor keeps customer content: "not_stored", "up_to_30_days", "up_to_1_year" or "longer" (more than a year, or no stated limit while it says data is kept).
 - vendor_jurisdiction is where the vendor company is legally established: "eu" (EU or EEA), "us" or "other".
 - subprocessors is "none" when the text says no other companies process the data, "eu_only" when all are in the EU or EEA, "outside_eu" when at least one is elsewhere.
+- gpai_code_signed is "yes" only when the text says the maker of the AI model has signed the EU General-Purpose AI Code of Practice, "no" when it says it has not.
 - data_location is where data is stored and processed, not where the vendor company is established.
 - Do not give legal advice, risk levels or law references. Only fill the fields.
 - country is the two-letter code of the country the organisation is in, "non_eu" when it is outside the EU and EEA, and "unknown" unless the text says where the organisation is.
@@ -74,6 +75,7 @@ const JSON_SCHEMA = {
     retention: en(RETENTIONS),
     vendor_jurisdiction: en(JURISDICTIONS),
     subprocessors: en(SUBPROCESSORS),
+    gpai_code_signed: en(YES_NO_UNKNOWN),
     scale: en(SCALES),
     human_override: en(HUMAN_OVERRIDES),
     evidence: {

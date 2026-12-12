@@ -123,7 +123,18 @@ function Why({ rule }: { rule: FiredRule }) {
               rel="noreferrer"
               className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
             >
-              Official text <ExternalLink className="size-3" />
+              {rule.layer === "law" ? "Official text" : "Source"}{" "}
+              <ExternalLink className="size-3" />
+            </a>
+          ) : null}
+          {rule.explainer_url ? (
+            <a
+              href={rule.explainer_url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground"
+            >
+              Readable version <ExternalLink className="size-3" />
             </a>
           ) : null}
           <span>Reviewed {rule.reviewed}</span>

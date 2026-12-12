@@ -22,7 +22,10 @@ export interface Rule {
   layer: Layer;
   law: string;
   article: string;
+  /** The official text, linked to the article where the source allows it. */
   source_url?: string;
+  /** A readable copy of the same article, shown beside the official text. */
+  explainer_url?: string;
   law_version?: string;
   reviewed: string;
   title: string;
@@ -51,6 +54,20 @@ const GDPR = {
   law_version: "2016-04-27",
   reviewed: "2026-12-12",
 };
+// Official HTML edition on EUR-Lex, which has an anchor per article.
+const AI_ACT_HTML = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=OJ:L_202401689";
+/** Links for one AI Act article: the official text and the readable copy in the AI Act Explorer. */
+const aiActArticle = (n: number) => ({
+  source_url: `${AI_ACT_HTML}#art_${n}`,
+  explainer_url: `https://artificialintelligenceact.eu/article/${n}/`,
+});
+// Voluntary frameworks. They sit in the recommendation layer and never change the light.
+const NIST_RMF = {
+  law: "NIST AI Risk Management Framework (voluntary)",
+  source_url: "https://www.nist.gov/itl/ai-risk-management-framework",
+  law_version: "AI RMF 1.0",
+  reviewed: "2026-12-12",
+};
 const ADVICE = { law: "Good practice", reviewed: "2026-12-12" };
 const POLICY = { law: "Your policy", reviewed: "2026-12-12" };
 
@@ -69,6 +86,7 @@ export const RULES: Rule[] = [
     pack: "base",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(5),
     article: "Art. 5",
     title: "Prohibited AI practice",
     when: { field: "risk_class", equals: "prohibited" },
@@ -84,6 +102,7 @@ export const RULES: Rule[] = [
     pack: "base",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(16),
     article: "Art. 16, 25",
     title: "You may count as a provider",
     when: { field: "role", equals: "provider" },
@@ -100,6 +119,7 @@ export const RULES: Rule[] = [
     pack: "base",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(26),
     article: "Art. 26, Annex III",
     title: "High-risk use: deployer duties",
     when: { all: [highRisk, { field: "role", not: "provider" }] },
@@ -118,6 +138,7 @@ export const RULES: Rule[] = [
     pack: "base",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(27),
     article: "Art. 27",
     title: "Fundamental rights impact assessment",
     when: {
@@ -144,6 +165,7 @@ export const RULES: Rule[] = [
     pack: "base",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(50),
     article: "Art. 50",
     title: "Tell people it is AI",
     when: {
@@ -165,6 +187,7 @@ export const RULES: Rule[] = [
     pack: "base",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(4),
     article: "Art. 4",
     title: "AI training for staff",
     when: { always: true },
@@ -392,6 +415,7 @@ export const RULES: Rule[] = [
     pack: "public_sector",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(49),
     article: "Art. 49(3)",
     title: "Register the use",
     when: { all: [highRisk, { field: "org_type", equals: "public_authority" }] },
@@ -407,6 +431,7 @@ export const RULES: Rule[] = [
     pack: "public_sector",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(27),
     article: "Art. 27(4)",
     title: "One combined assessment is enough",
     when: { all: [highRisk, personal, { field: "dpia_criteria", gte: 2 }] },
@@ -556,6 +581,7 @@ export const RULES: Rule[] = [
     pack: "base",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(2),
     article: "Art. 2(1)",
     title: "Outside the EU",
     when: { field: "national", equals: "non_eu" },
@@ -572,6 +598,7 @@ export const RULES: Rule[] = [
     pack: "hr",
     layer: "law",
     ...AI_ACT,
+    ...aiActArticle(26),
     article: "Art. 26(7)",
     title: "Inform staff and their representatives",
     when: { field: "purposes", contains_any: ["recruitment", "worker_management"] },
@@ -628,8 +655,8 @@ export const RULES: Rule[] = [
     id: "REC-PILOT",
     pack: "base",
     layer: "advice",
-    ...ADVICE,
-    article: "Roll-out",
+    ...NIST_RMF,
+    article: "Measure",
     title: "Start with a pilot",
     when: { any: [highRisk, { field: "scale", contains_any: ["medium", "large"] }] },
     then: {
@@ -681,7 +708,8 @@ export const RULES: Rule[] = [
     when: { field: "vendor_trains_on_data", equals: "opt_out" },
     then: {
       light: "green",
-      obligation: "Turn on the vendor's opt-out from model training before anyone starts using the tool.",
+      obligation:
+        "Turn on the vendor's opt-out from model training before anyone starts using the tool.",
       owner: "IT",
       effort: "Hours",
     },
@@ -720,6 +748,73 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: "REC-MONITORING",
+    pack: "base",
+    layer: "advice",
+    ...NIST_RMF,
+    article: "Manage",
+    title: "Keep checking after launch",
+    when: { any: [highRisk, { field: "scale", contains_any: ["medium", "large"] }] },
+    then: {
+      light: "green",
+      obligation:
+        "Check a sample of the tool's answers regularly after launch, for example every month, and write down what you find.",
+      owner: "IT",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "REC-INCIDENT-PLAN",
+    pack: "base",
+    layer: "advice",
+    ...NIST_RMF,
+    article: "Manage",
+    title: "Agree what happens when it goes wrong",
+    when: { any: [highRisk, personal] },
+    then: {
+      light: "green",
+      obligation:
+        "Decide who staff report a wrong or harmful answer to, and who can switch the tool off.",
+      owner: "Management",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "REC-LIABILITY",
+    pack: "base",
+    layer: "advice",
+    law: "Product Liability Directive (EU) 2024/2853",
+    article: "Contract tip",
+    source_url: "https://eur-lex.europa.eu/eli/dir/2024/2853/oj",
+    law_version: "2024-10-23",
+    reviewed: "2026-12-12",
+    title: "Check the vendor's liability terms",
+    when: { field: "involvement", contains_any: ["use_as_is", "customise"] },
+    then: {
+      light: "green",
+      obligation:
+        "Read what the contract says about who pays if the tool causes damage. The EU's product liability rules cover software and AI, but they bind the maker, so your own protection comes from the contract.",
+      owner: "Legal",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "REC-GPAI-CODE",
+    pack: "base",
+    layer: "advice",
+    law: "EU General-Purpose AI Code of Practice (voluntary)",
+    article: "Signatories",
+    source_url: "https://digital-strategy.ec.europa.eu/en/policies/contents-code-gpai",
+    reviewed: "2026-12-12",
+    title: "The model's maker has signed the EU code of practice",
+    when: { field: "gpai_code_signed", equals: "yes" },
+    then: {
+      light: "green",
+      obligation:
+        "A good sign about the maker of the AI model. It is voluntary and places no duty on you, so it does not replace any step above.",
+    },
+  },
+  {
     id: "REC-REVIEW-DATE",
     pack: "base",
     layer: "advice",
@@ -746,7 +841,8 @@ export const RULES: Rule[] = [
     when: { all: [personal, { field: "vendor_trains_on_data", equals: "yes" }] },
     then: {
       light: "red",
-      obligation: "Your policy forbids sending personal data to a vendor that trains its models on it.",
+      obligation:
+        "Your policy forbids sending personal data to a vendor that trains its models on it.",
       fix: "Require an opt-out from training in the contract.",
     },
   },
@@ -851,7 +947,12 @@ export const DATA_GUIDE: DataGuideRow[] = [
     reviewed: "2026-12-12",
     levels: [
       {
-        when: { all: [{ field: "dpa_signed", equals: "yes" }, { field: "data_location", equals: "eu" }] },
+        when: {
+          all: [
+            { field: "dpa_signed", equals: "yes" },
+            { field: "data_location", equals: "eu" },
+          ],
+        },
         light: "green",
         text: "Allowed: the agreement with the vendor is signed and the data stays in the EU.",
       },
@@ -886,7 +987,11 @@ export const DATA_GUIDE: DataGuideRow[] = [
     examples: "Information covered by secrecy, security-protected information",
     reviewed: "2026-12-12",
     levels: [
-      { when: { always: true }, light: "red", text: "Keep it out, unless it is approved for this specific tool." },
+      {
+        when: { always: true },
+        light: "red",
+        text: "Keep it out, unless it is approved for this specific tool.",
+      },
     ],
   },
 ];

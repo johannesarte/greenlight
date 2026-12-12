@@ -1,11 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Ban, Check, ListChecks } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { Ban, Check, ListChecks } from "lucide-react";
 
-import heroAsset from "@/assets/greenlight-hero.jpg.asset.json";
+import { CheckFlow } from "@/components/assessment/CheckFlow";
 import { TrafficLight } from "@/components/assessment/TrafficLight";
 import { CheckMock, DecideMock, DescribeMock, ReadingMock } from "@/components/landing/Mocks";
 import { Reveal } from "@/components/site/Reveal";
-import { Button } from "@/components/ui/button";
 import type { Light } from "@/lib/assessment/rules";
 import { cn } from "@/lib/utils";
 
@@ -13,8 +12,6 @@ const TITLE = "Greenlight — Can we use this AI tool?";
 const DESCRIPTION =
   "For municipalities and companies buying AI tools: describe the tool and get a clear green, amber or red answer under the EU AI Act, GDPR and Swedish law, with the steps that turn it into a yes.";
 
-// The home route ships no og:image (the hero is served from a relative path), so
-// serve-time hosting injects the project's social preview.
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -23,7 +20,7 @@ export const Route = createFileRoute("/")({
       { property: "og:title", content: TITLE },
       { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Landing,
@@ -103,33 +100,7 @@ const h2 = "font-display text-3xl font-medium tracking-tight sm:text-4xl";
 
 function Landing() {
   return (
-    <main className="pb-24 sm:pb-30">
-      <section className={cn(section, "pt-16 text-center sm:pt-24")}>
-        <h1 className="mx-auto max-w-4xl font-display text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] md:text-[4.5rem]">
-          Can we use this AI tool?
-        </h1>
-        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
-          For municipalities and companies buying AI tools. A clear green, amber or red, and exactly
-          what is missing for a yes. You decide; we make the way there faster.
-        </p>
-        <img
-          src={heroAsset.url}
-          alt="A laptop on an oak table in a sunlit Scandinavian meeting room, showing a traffic light with the green lamp lit"
-          width={1792}
-          height={1008}
-          fetchPriority="high"
-          className="mt-12 aspect-[16/9] w-full rounded-3xl object-cover shadow-photo sm:mt-16"
-        />
-        <div className="mt-10 flex flex-col items-center gap-4">
-          <Button asChild size="lg">
-            <Link to="/check">
-              Start a check <ArrowRight />
-            </Link>
-          </Button>
-          <p className="text-sm text-muted-foreground">No account needed · EU AI Act · GDPR</p>
-        </div>
-      </section>
-
+    <CheckFlow>
       <section id="how-it-works" className={cn(section, "scroll-mt-24 pt-24 sm:pt-30")}>
         <Reveal>
           <p className="eyebrow">How it works</p>
@@ -200,15 +171,8 @@ function Landing() {
               </li>
             ))}
           </ul>
-          <div className="mt-12 flex justify-center">
-            <Button asChild size="lg">
-              <Link to="/check">
-                Start a check <ArrowRight />
-              </Link>
-            </Button>
-          </div>
         </Reveal>
       </section>
-    </main>
+    </CheckFlow>
   );
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { guessCountry } from "@/lib/assessment/country";
 import { assess } from "@/lib/assessment/engine";
+import { RULES } from "@/lib/assessment/rules";
 import { emptyAnswers, type Answers } from "@/lib/assessment/schema";
 import { validateExtraction } from "@/lib/assessment/validate";
 
@@ -55,7 +56,13 @@ describe("rule engine", () => {
     expect(result.riskClass).toBe("high_risk");
     expect(result.packs).toContain("hr");
     expect(ids(result)).toEqual(
-      expect.arrayContaining(["AIA-HIGHRISK-DEPLOYER", "GDPR-DPA", "GDPR-TRANSFER", "GDPR-DPIA", "UNKNOWNS"]),
+      expect.arrayContaining([
+        "AIA-HIGHRISK-DEPLOYER",
+        "GDPR-DPA",
+        "GDPR-TRANSFER",
+        "GDPR-DPIA",
+        "UNKNOWNS",
+      ]),
     );
 
     const withPolicy = assess(hr, { today: TODAY, policyIds: ["POL-IT-APPROVAL"] });
@@ -80,7 +87,13 @@ describe("rule engine", () => {
     expect(result.light).toBe("amber");
     expect(result.packs).toContain("public_sector");
     expect(ids(result)).toEqual(
-      expect.arrayContaining(["AIA-FRIA", "GDPR-DPIA", "FRIA-DPIA-MERGE", "AIA-TRANSPARENCY", "SE-SECRECY"]),
+      expect.arrayContaining([
+        "AIA-FRIA",
+        "GDPR-DPIA",
+        "FRIA-DPIA-MERGE",
+        "AIA-TRANSPARENCY",
+        "SE-SECRECY",
+      ]),
     );
 
     const withPolicy = assess(chatbot, { today: TODAY, policyIds: ["POL-NO-TRAINING"] });
@@ -114,10 +127,19 @@ describe("rule engine", () => {
   });
 
   it("Swedish rules load only for Sweden; other EU countries get a not-covered note", () => {
-    const authority = make({ ...SAFE, org_type: "public_authority", data_categories: ["personal", "classified"], data_location: "eu", vendor_trains_on_data: "no", dpa_signed: "yes" });
+    const authority = make({
+      ...SAFE,
+      org_type: "public_authority",
+      data_categories: ["personal", "classified"],
+      data_location: "eu",
+      vendor_trains_on_data: "no",
+      dpa_signed: "yes",
+    });
     const se = assess(authority, { today: TODAY });
     expect(se.packs).toEqual(["base", "national_se", "public_sector"]);
-    expect(ids(se)).toEqual(expect.arrayContaining(["SE-SUPERVISION", "SE-SECRECY", "SE-CLASSIFIED", "LOU-REQUIREMENTS"]));
+    expect(ids(se)).toEqual(
+      expect.arrayContaining(["SE-SUPERVISION", "SE-SECRECY", "SE-CLASSIFIED", "LOU-REQUIREMENTS"]),
+    );
     expect(se.light).toBe("red");
 
     const de = assess({ ...authority, country: "DE" }, { today: TODAY });
@@ -138,14 +160,22 @@ describe("rule engine", () => {
   });
 
   it("ticking every amber step turns the light green, but stops and unknowns cannot be ticked away", () => {
-    const startup = make({ ...SAFE, data_categories: ["personal"], data_location: "non_eu", vendor_trains_on_data: "no", dpa_signed: "no" });
+    const startup = make({
+      ...SAFE,
+      data_categories: ["personal"],
+      data_location: "non_eu",
+      vendor_trains_on_data: "no",
+      dpa_signed: "no",
+    });
     const before = assess(startup, { today: TODAY });
     expect(before.light).toBe("amber");
     expect(before.openSteps).toBe(2);
     const one = assess(startup, { today: TODAY, doneIds: ["GDPR-DPA"] });
     expect(one.light).toBe("amber");
     expect(one.openSteps).toBe(1);
-    expect(assess(startup, { today: TODAY, doneIds: ["GDPR-DPA", "GDPR-TRANSFER"] }).light).toBe("green");
+    expect(assess(startup, { today: TODAY, doneIds: ["GDPR-DPA", "GDPR-TRANSFER"] }).light).toBe(
+      "green",
+    );
 
     const red = make({ ...SAFE, purposes: ["social_scoring"] });
     expect(assess(red, { today: TODAY, doneIds: ["AIA-PROHIBITED"] }).light).toBe("red");
@@ -153,7 +183,9 @@ describe("rule engine", () => {
   });
 
   it("prohibited purposes are red", () => {
-    expect(assess(make({ ...SAFE, purposes: ["social_scoring"] }), { today: TODAY }).light).toBe("red");
+    expect(assess(make({ ...SAFE, purposes: ["social_scoring"] }), { today: TODAY }).light).toBe(
+      "red",
+    );
     const emotion = assess(make({ ...SAFE, purposes: ["emotion_recognition"] }), { today: TODAY });
     expect(emotion.riskClass).toBe("prohibited"); // staff are affected: emotion recognition at work
   });
@@ -165,7 +197,12 @@ describe("rule engine", () => {
   });
 
   it("sensitive data is red without a data processing agreement", () => {
-    const health = make({ ...SAFE, data_categories: ["special_category"], data_location: "eu", vendor_trains_on_data: "no" });
+    const health = make({
+      ...SAFE,
+      data_categories: ["special_category"],
+      data_location: "eu",
+      vendor_trains_on_data: "no",
+    });
     expect(assess({ ...health, dpa_signed: "no" }, { today: TODAY }).light).toBe("red");
     expect(assess({ ...health, dpa_signed: "yes" }, { today: TODAY }).light).toBe("amber");
   });
@@ -190,7 +227,11 @@ describe("rule engine", () => {
 describe("AI reading check", () => {
   it("resets a field to unknown when its quote is not in the user's text", () => {
     const text = "HR wants to use ChatGPT to sort incoming job applications.";
-    const read = make({ purposes: ["recruitment"], data_location: "eu", tool: { name: "ChatGPT", vendor: "OpenAI" } });
+    const read = make({
+      purposes: ["recruitment"],
+      data_location: "eu",
+      tool: { name: "ChatGPT", vendor: "OpenAI" },
+    });
     const { answers, evidence } = validateExtraction(text, read, [
       { field: "purposes", quote: "sort incoming job applications", confidence: 0.9 },
       { field: "data_location", quote: "hosted in Frankfurt", confidence: 0.8 },
@@ -210,15 +251,32 @@ describe("AI reading check", () => {
 
 describe("vendor data handling", () => {
   // A company putting personal data into a tool whose vendor facts are all known and fine.
-  const PERSONAL = make({ ...SAFE, data_categories: ["personal"], data_location: "eu", vendor_trains_on_data: "no", dpa_signed: "yes" });
-  const guide = (a: Answers) => Object.fromEntries(assess(a, { today: TODAY }).dataGuide.map((row) => [row.id, row.light]));
+  const PERSONAL = make({
+    ...SAFE,
+    data_categories: ["personal"],
+    data_location: "eu",
+    vendor_trains_on_data: "no",
+    dpa_signed: "yes",
+  });
+  const guide = (a: Answers) =>
+    Object.fromEntries(assess(a, { today: TODAY }).dataGuide.map((row) => [row.id, row.light]));
 
   it("unknown vendor facts keep the answer amber only when personal data goes in", () => {
-    const blank = { vendor_staff_access: "unknown", retention: "unknown", vendor_jurisdiction: "unknown", subprocessors: "unknown" } as const;
+    const blank = {
+      vendor_staff_access: "unknown",
+      retention: "unknown",
+      vendor_jurisdiction: "unknown",
+      subprocessors: "unknown",
+    } as const;
     expect(assess(PERSONAL, { today: TODAY }).light).toBe("green");
     const unknown = assess({ ...PERSONAL, ...blank }, { today: TODAY });
     expect(unknown.light).toBe("amber");
-    expect(unknown.unknownFields).toEqual(["vendor_staff_access", "retention", "vendor_jurisdiction", "subprocessors"]);
+    expect(unknown.unknownFields).toEqual([
+      "vendor_staff_access",
+      "retention",
+      "vendor_jurisdiction",
+      "subprocessors",
+    ]);
     expect(assess({ ...SAFE, ...blank }, { today: TODAY }).light).toBe("green");
   });
 
@@ -226,17 +284,73 @@ describe("vendor data handling", () => {
     const result = assess({ ...PERSONAL, retention: "longer" }, { today: TODAY });
     expect(result.light).toBe("amber");
     expect(ids(result)).toContain("GDPR-RETENTION");
-    expect(ids(assess({ ...PERSONAL, retention: "up_to_1_year" }, { today: TODAY }))).not.toContain("GDPR-RETENTION");
+    expect(ids(assess({ ...PERSONAL, retention: "up_to_1_year" }, { today: TODAY }))).not.toContain(
+      "GDPR-RETENTION",
+    );
   });
 
   it("subcontractors outside the EU count as a transfer even when storage is in the EU", () => {
     const outside = assess({ ...PERSONAL, subprocessors: "outside_eu" }, { today: TODAY });
     expect(outside.light).toBe("amber");
-    expect(ids(outside)).toEqual(expect.arrayContaining(["GDPR-SUBPROCESSORS", "GDPR-SUBPROCESSOR-TRANSFER"]));
+    expect(ids(outside)).toEqual(
+      expect.arrayContaining(["GDPR-SUBPROCESSORS", "GDPR-SUBPROCESSOR-TRANSFER"]),
+    );
     const inside = assess({ ...PERSONAL, subprocessors: "eu_only" }, { today: TODAY });
     expect(inside.light).toBe("green");
     expect(ids(inside)).toContain("GDPR-SUBPROCESSORS");
     expect(ids(inside)).not.toContain("GDPR-SUBPROCESSOR-TRANSFER");
+  });
+
+  it("every AI Act rule links to its article on EUR-Lex and in the AI Act Explorer", () => {
+    const aiAct = RULES.filter((r) => r.law === "EU AI Act");
+    expect(aiAct.length).toBeGreaterThan(5);
+    for (const rule of aiAct) {
+      const n = rule.article.match(/Art\. (\d+)/)?.[1];
+      expect(rule.source_url, rule.id).toMatch(
+        new RegExp(`^https://eur-lex\\.europa\\.eu/.*#art_${n}$`),
+      );
+      expect(rule.explainer_url, rule.id).toBe(
+        `https://artificialintelligenceact.eu/article/${n}/`,
+      );
+    }
+  });
+
+  it("voluntary frameworks only add recommendations and never change the light", () => {
+    const voluntary = RULES.filter((r) => /voluntary|Product Liability/.test(r.law));
+    expect(voluntary.map((r) => r.id).sort()).toEqual(
+      ["REC-GPAI-CODE", "REC-INCIDENT-PLAN", "REC-LIABILITY", "REC-MONITORING", "REC-PILOT"].sort(),
+    );
+    for (const rule of voluntary) {
+      expect(rule.layer, rule.id).toBe("advice");
+      expect(rule.then.light, rule.id).toBe("green");
+      expect(rule.source_url, rule.id).toBeTruthy();
+    }
+  });
+
+  it("a larger roll-out gets the pilot, monitoring and incident-plan recommendations", () => {
+    const small = ids(assess(SAFE, { today: TODAY }));
+    expect(small).not.toContain("REC-MONITORING");
+    expect(small).not.toContain("REC-INCIDENT-PLAN");
+    const large = assess({ ...PERSONAL, scale: "large" }, { today: TODAY });
+    expect(ids(large)).toEqual(
+      expect.arrayContaining(["REC-PILOT", "REC-MONITORING", "REC-INCIDENT-PLAN"]),
+    );
+  });
+
+  it("buying a tool adds the liability contract tip; building your own does not", () => {
+    expect(ids(assess(SAFE, { today: TODAY }))).toContain("REC-LIABILITY");
+    expect(ids(assess({ ...SAFE, involvement: "build" }, { today: TODAY }))).not.toContain(
+      "REC-LIABILITY",
+    );
+  });
+
+  it("a signed GPAI code is a good sign, and not knowing it is never a missing step", () => {
+    const unknown = assess({ ...PERSONAL, gpai_code_signed: "unknown" }, { today: TODAY });
+    expect(unknown.light).toBe("green");
+    expect(ids(unknown)).not.toContain("REC-GPAI-CODE");
+    const signed = assess({ ...PERSONAL, gpai_code_signed: "yes" }, { today: TODAY });
+    expect(signed.light).toBe("green");
+    expect(ids(signed)).toContain("REC-GPAI-CODE");
   });
 
   it("vendor staff reading the content adds a recommendation, not a stop", () => {
@@ -251,7 +365,9 @@ describe("vendor data handling", () => {
     expect(ids(authority)).toContain("SE-US-JURISDICTION");
     expect(authority.light).toBe("amber");
     expect(ids(assess(us, { today: TODAY }))).not.toContain("SE-US-JURISDICTION");
-    expect(ids(assess({ ...us, org_type: "public_authority", country: "DE" }, { today: TODAY }))).not.toContain("SE-US-JURISDICTION");
+    expect(
+      ids(assess({ ...us, org_type: "public_authority", country: "DE" }, { today: TODAY })),
+    ).not.toContain("SE-US-JURISDICTION");
   });
 
   it("data guide: internal text is a go only when the vendor does not train on it", () => {

@@ -26,7 +26,7 @@ export function SiteHeader() {
         </Link>
         <div className="flex justify-end">
           <Button asChild size="lg">
-            <Link to="/check">
+            <Link to="/">
               Try a check <ArrowRight />
             </Link>
           </Button>

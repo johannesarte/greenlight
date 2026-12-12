@@ -6,13 +6,29 @@ import type { Light } from "@/lib/assessment/rules";
 import type { Answers, Evidence, FieldKey } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
-type FactField = "vendor_trains_on_data" | "vendor_staff_access" | "retention" | "subprocessors" | "data_location" | "vendor_jurisdiction";
+type FactField =
+  | "vendor_trains_on_data"
+  | "vendor_staff_access"
+  | "retention"
+  | "subprocessors"
+  | "data_location"
+  | "vendor_jurisdiction"
+  | "gpai_code_signed";
 
-const USE: FactField[] = ["vendor_trains_on_data", "vendor_staff_access", "retention", "subprocessors"];
-const WHERE: FactField[] = ["data_location", "vendor_jurisdiction"];
+const USE: FactField[] = [
+  "vendor_trains_on_data",
+  "vendor_staff_access",
+  "retention",
+  "subprocessors",
+];
+const WHERE: FactField[] = ["data_location", "vendor_jurisdiction", "gpai_code_signed"];
 const GUIDE: Record<Light, { word: string; icon: typeof Check; tone: string }> = {
   green: { word: "Go", icon: Check, tone: "border-signal-green/40 bg-signal-green-soft" },
-  amber: { word: "After steps", icon: ListChecks, tone: "border-signal-amber/50 bg-signal-amber-soft" },
+  amber: {
+    word: "After steps",
+    icon: ListChecks,
+    tone: "border-signal-amber/50 bg-signal-amber-soft",
+  },
   red: { word: "Stop", icon: Ban, tone: "border-signal-red/40 bg-signal-red-soft" },
 };
 const TIPS = [
@@ -22,7 +38,15 @@ const TIPS = [
   "Never paste passwords or keys.",
 ];
 
-function Fact({ field, answers, evidence }: { field: FieldKey & FactField; answers: Answers; evidence: Evidence }) {
+function Fact({
+  field,
+  answers,
+  evidence,
+}: {
+  field: FieldKey & FactField;
+  answers: Answers;
+  evidence: Evidence;
+}) {
   const value = answers[field];
   const read = evidence[field];
   return (
@@ -57,7 +81,9 @@ export function DataCard({
 }) {
   return (
     <section data-testid="data-card" className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
-      <h3 className="font-display text-xl font-medium tracking-tight">What the tool does with your data</h3>
+      <h3 className="font-display text-xl font-medium tracking-tight">
+        What the tool does with your data
+      </h3>
       <p className="mt-1 text-sm text-muted-foreground">
         Each fact shows where it comes from: the vendor's text, your description or your own answer.
       </p>
@@ -105,7 +131,12 @@ export function DataCard({
                 <p className="font-medium">{row.label}</p>
                 <p className="text-xs text-muted-foreground">{row.examples}</p>
               </div>
-              <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm font-medium", tone)}>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-sm font-medium",
+                  tone,
+                )}
+              >
                 <Icon className="size-3.5" aria-hidden /> {word}
               </span>
               <p className="col-span-2 text-sm">{row.text}</p>

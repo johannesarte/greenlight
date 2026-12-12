@@ -20,7 +20,7 @@ export function SiteFooter() {
           <Link to="/about" className={linkClass}>
             About
           </Link>
-          <Link to="/check" className={linkClass}>
+          <Link to="/" className={linkClass}>
             Try a check
           </Link>
         </nav>

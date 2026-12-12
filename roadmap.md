@@ -15,3 +15,6 @@ Later, from the design document (waiting on the user's go-ahead and priorities)
 
 Look (12 Dec 2026)
 - Redesign from the user's brief: light Nordic editorial style, landing page at /, the check at /check, pages For municipalities and About
+- Home page: no hero photo, the check starts directly at the top (user request)
+- Sources from design-3.pdf: done for EUR-Lex article links, AI Act Explorer, Riksdagen, NIST AI RMF, GPAI Code, Product Liability Directive
+- Sources not used yet (need real content chosen with the user): TED procurement notices for tender wording, a real incident beside each rule (AI Incident Database, OECD), MIT risk category tags, FLI checker comparison, Cellar/Riksdagen change watching, AGORA/OECD.AI for other countries

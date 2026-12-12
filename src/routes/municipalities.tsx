@@ -64,7 +64,7 @@ function Municipalities() {
       </Reveal>
       <div className="mt-16 flex flex-col items-start gap-4">
         <Button asChild size="lg">
-          <Link to="/check">
+          <Link to="/">
             Start a check <ArrowRight />
           </Link>
         </Button>
