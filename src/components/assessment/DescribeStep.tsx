@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { ArrowRight, FileText, Loader2, Upload, X } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import type { Answers, Evidence } from "@/lib/assessment/schema";
 import { readDocument } from "@/lib/read-document";
 import { translateDescription } from "@/lib/translate.functions";
+import { cn } from "@/lib/utils";
 
 export type VendorDoc = { name: string; text: string; truncated: boolean };
 
@@ -55,7 +56,8 @@ export function DescribeStep({
       if (result.ok) onRead(result.answers, result.evidence);
       else toast.error(result.error);
     },
-    onError: () => toast.error("We couldn't read the description. Please fill in the form instead."),
+    onError: () =>
+      toast.error("We couldn't read the description. Please fill in the form instead."),
   });
   const fileInput = useRef<HTMLInputElement>(null);
   const open = useMutation({
@@ -65,11 +67,14 @@ export function DescribeStep({
       else toast.error(result.error);
     },
   });
+  const [dragging, setDragging] = useState(false);
   const tooShort = text.trim().length < 10;
 
   return (
-    <section className="rounded-lg border glass-card p-6 sm:p-8">
-      <h2 className="font-display text-2xl font-semibold">What do you want to use AI for?</h2>
+    <section className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
+      <h2 className="font-display text-2xl font-medium tracking-tight">
+        What do you want to use AI for?
+      </h2>
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">
         Write it in your own words: which tool, what for, whose data. We turn it into a short form
         for you to check. The reading never decides anything; the answer comes from reviewed rules.
@@ -80,7 +85,7 @@ export function DescribeStep({
         maxLength={4000}
         onChange={(e) => onTextChange(e.target.value)}
         placeholder="We want to start using … for …"
-        className="mt-5 min-h-36 bg-background text-base"
+        className="mt-5 min-h-44 rounded-xl bg-card p-4 text-base"
       />
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <span className="text-xs text-muted-foreground">Try an example:</span>
@@ -92,11 +97,15 @@ export function DescribeStep({
               onTextChange(example.text);
               onVendorDocChange(
                 example.vendor
-                  ? { name: "Sample vendor terms (made up)", text: example.vendor, truncated: false }
+                  ? {
+                      name: "Sample vendor terms (made up)",
+                      text: example.vendor,
+                      truncated: false,
+                    }
                   : null,
               );
             }}
-            className="cursor-pointer rounded-full border bg-background px-3 py-1 text-xs transition-colors hover:bg-accent"
+            className="cursor-pointer rounded-full border bg-card px-3 py-1 text-xs transition-colors duration-200 ease-out hover:bg-accent"
           >
             {example.label}
           </button>
@@ -104,12 +113,13 @@ export function DescribeStep({
       </div>
       <div className="mt-6 border-t pt-5">
         <p className="font-medium">
-          The vendor's document <span className="font-normal text-muted-foreground">(optional)</span>
+          The vendor's document{" "}
+          <span className="font-normal text-muted-foreground">(optional)</span>
         </p>
         <p className="mt-1 max-w-prose text-sm text-muted-foreground">
           Upload the vendor's data agreement, privacy policy or security sheet as PDF or Word. We
-          read what it says about your data: where it is stored, how long it is kept and who can
-          see it.
+          read what it says about your data: where it is stored, how long it is kept and who can see
+          it.
         </p>
         {vendorDoc ? (
           <div className="mt-3 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-md border bg-background px-3 py-2">
@@ -142,15 +152,38 @@ export function DescribeStep({
                 if (file) open.mutate(file);
               }}
             />
-            <Button
-              variant="outline"
-              className="mt-3"
+            <button
+              type="button"
               disabled={open.isPending}
               onClick={() => fileInput.current?.click()}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                const file = e.dataTransfer.files[0];
+                if (file) open.mutate(file);
+              }}
+              className={cn(
+                "mt-4 flex w-full cursor-pointer flex-col items-center gap-1.5 rounded-2xl border border-dashed border-input px-4 py-7 text-center transition-colors duration-200 ease-out hover:border-primary hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60",
+                dragging && "border-primary bg-muted",
+              )}
             >
-              {open.isPending ? <Loader2 className="animate-spin" /> : <Upload />}
-              {open.isPending ? "Opening the file…" : "Upload PDF or Word"}
-            </Button>
+              {open.isPending ? (
+                <Loader2 className="size-5 animate-spin text-muted-foreground" aria-hidden />
+              ) : (
+                <Upload className="size-5 text-muted-foreground" aria-hidden />
+              )}
+              <span className="text-sm font-medium">
+                {open.isPending ? "Opening the file…" : "Upload PDF or Word"}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                Drop the file here or click to choose
+              </span>
+            </button>
           </>
         )}
       </div>

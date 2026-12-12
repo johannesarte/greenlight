@@ -13,5 +13,5 @@ Later, from the design document (waiting on the user's go-ahead and priorities)
 - Upload the organisation's own policy: AI drafts rules with quotes, an admin approves each (today: template switches, not saved)
 - Watching official sources for law changes
 
-Look (done 12 Dec 2026)
-- Animated Hazeglow gradient as page background, dark glass cards with light text, no logo icon in the header, Geist and Geist Mono fonts; the printed brief stays light
+Look (12 Dec 2026)
+- Redesign from the user's brief: light Nordic editorial style, landing page at /, the check at /check, pages For municipalities and About

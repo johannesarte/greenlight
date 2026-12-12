@@ -41,9 +41,9 @@ function Options({ question, answers, onChange, big }: Props & { question: Quest
               onChange({ ...answers, [question.field]: nextValue(question, current, option.value) } as Answers)
             }
             className={cn(
-              "cursor-pointer border transition-colors",
-              big ? "rounded-lg px-5 py-3 text-base" : "rounded-full px-3.5 py-1.5 text-sm",
-              selected ? "border-primary bg-primary text-primary-foreground" : "bg-background hover:bg-accent",
+              "cursor-pointer border transition-colors duration-200 ease-out",
+              big ? "rounded-full px-5 py-2.5 text-base" : "rounded-full px-3.5 py-1.5 text-sm",
+              selected ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-accent",
             )}
           >
             {option.label}
@@ -127,13 +127,13 @@ function Wizard({ onBack, onSubmit, ...props }: Props & { onBack: () => void; on
   const headingId = "wizard-question";
 
   return (
-    <section className="rounded-lg border glass-card p-6 sm:p-8">
+    <section className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
       <p className="text-sm text-muted-foreground">
         Question {index + 1} of {total}
       </p>
       <Progress value={((index + 1) / total) * 100} className="mt-2 h-1.5" aria-label="Progress" />
       <div className="mt-8 min-h-56" role="group" aria-labelledby={headingId}>
-        <h2 id={headingId} className="font-display text-2xl font-semibold">
+        <h2 id={headingId} className="font-display text-2xl font-medium tracking-tight">
           {question ? question.title : "Which tool, and where are you?"}
         </h2>
         <p className="mt-2 mb-6 text-sm text-muted-foreground">
@@ -166,8 +166,8 @@ function Review({ onBack, onSubmit, ...props }: Props & { onBack: () => void; on
   const { answers, evidence } = props;
 
   return (
-    <section className="rounded-lg border glass-card p-6 sm:p-8">
-      <h2 className="font-display text-2xl font-semibold">Check what we understood</h2>
+    <section className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
+      <h2 className="font-display text-2xl font-medium tracking-tight">Check what we understood</h2>
       <p className="mt-2 max-w-prose text-sm text-muted-foreground">
         Each fact shows the words it came from. Fix anything that is wrong. “Don't know” is fine:
         it becomes something to find out.
@@ -230,7 +230,7 @@ function Review({ onBack, onSubmit, ...props }: Props & { onBack: () => void; on
           <ArrowLeft /> Back
         </Button>
         <Button size="lg" onClick={onSubmit}>
-          Confirm and get the answer <ArrowRight />
+          Confirm <ArrowRight />
         </Button>
       </div>
     </section>

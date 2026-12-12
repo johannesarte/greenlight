@@ -1,20 +1,20 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Ban, Check, ListChecks } from "lucide-react";
 
-import { DescribeStep, type VendorDoc } from "@/components/assessment/DescribeStep";
-import { FormStep, type FormMode } from "@/components/assessment/FormStep";
-import { ResultView } from "@/components/assessment/ResultView";
-import { Backdrop } from "@/components/Backdrop";
-import { guessCountry } from "@/lib/assessment/country";
-import { emptyAnswers, type Answers, type Evidence, type FieldKey } from "@/lib/assessment/schema";
+import heroAsset from "@/assets/greenlight-hero.jpg.asset.json";
+import { TrafficLight } from "@/components/assessment/TrafficLight";
+import { CheckMock, DecideMock, DescribeMock, ReadingMock } from "@/components/landing/Mocks";
+import { Reveal } from "@/components/site/Reveal";
+import { Button } from "@/components/ui/button";
+import type { Light } from "@/lib/assessment/rules";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Greenlight — Can we use this AI tool?";
 const DESCRIPTION =
   "For municipalities and companies buying AI tools: describe the tool and get a clear green, amber or red answer under the EU AI Act, GDPR and Swedish law, with the steps that turn it into a yes.";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+// The home route ships no og:image (the hero is served from a relative path), so
+// serve-time hosting injects the project's social preview.
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
@@ -26,139 +26,189 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  component: Index,
+  component: Landing,
 });
 
-type Step = "describe" | "form" | "result";
-const STEPS: { id: Step; label: string }[] = [
-  { id: "describe", label: "Describe" },
-  { id: "form", label: "Check" },
-  { id: "result", label: "Decide" },
+const STEPS = [
+  {
+    n: 1,
+    title: "Describe",
+    text: "Write what you want to use the tool for, in your own words.",
+    mock: DescribeMock,
+  },
+  {
+    n: 2,
+    title: "Check",
+    text: "Confirm the facts we read, each shown with the words it came from.",
+    mock: CheckMock,
+  },
+  {
+    n: 3,
+    title: "Decide",
+    text: "Get green, amber or red, and the steps that are missing for a yes.",
+    mock: DecideMock,
+  },
 ];
 
-function Index() {
-  const [step, setStep] = useState<Step>("describe");
-  const [text, setText] = useState("");
-  const [vendorDoc, setVendorDoc] = useState<VendorDoc | null>(null);
-  const [answers, setAnswers] = useState<Answers>(emptyAnswers);
-  const [evidence, setEvidence] = useState<Evidence>({});
-  const [formMode, setFormMode] = useState<FormMode>("wizard");
+const LAYERS = [
+  {
+    label: "Law",
+    text: "What the EU AI Act, GDPR and national law require. Each rule names its article.",
+    band: "border-l-layer-law",
+  },
+  {
+    label: "Recommendation",
+    text: "Good practice that is not legally required, kept apart from the law.",
+    band: "border-l-layer-advice",
+  },
+  {
+    label: "Your policy",
+    text: "Your organisation's own rules. They can only make the answer stricter.",
+    band: "border-l-layer-policy",
+  },
+];
 
-  // Pre-fill the country from the browser when the description did not state it. Always editable.
-  const withCountry = (a: Answers): Answers =>
-    a.country === "unknown" ? { ...a, country: guessCountry(navigator.languages) } : a;
+const EXAMPLES: {
+  light: Light;
+  word: string;
+  icon: typeof Check;
+  verdict: string;
+  text: string;
+}[] = [
+  {
+    light: "green",
+    word: "Go",
+    icon: Check,
+    verdict: "Yes, go ahead",
+    text: "A drafting tool for public information, with every fact known and nothing risky.",
+  },
+  {
+    light: "amber",
+    word: "Go after steps",
+    icon: ListChecks,
+    verdict: "Yes, after a few steps",
+    text: "Sorting job applications is high-risk under the AI Act, so there are steps to do first.",
+  },
+  {
+    light: "red",
+    word: "Stop",
+    icon: Ban,
+    verdict: "No, not as described",
+    text: "Decisions about people made fully automatically, with no person able to override them.",
+  },
+];
 
-  const go = (next: Step) => {
-    setStep(next);
-    window.scrollTo({ top: 0 });
-  };
-  const current = STEPS.findIndex((s) => s.id === step);
+const section = "mx-auto max-w-[1120px] px-5";
+const h2 = "font-display text-3xl font-medium tracking-tight sm:text-4xl";
 
+function Landing() {
   return (
-    <div className="dark relative isolate min-h-screen text-foreground">
-      <Backdrop />
-      <header className="border-b border-backdrop-foreground/15 text-backdrop-foreground print:hidden">
-        <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-4">
-          <span className="font-display text-lg font-semibold">Greenlight</span>
-          <span className="ml-auto hidden text-sm text-backdrop-muted sm:inline">
-            EU AI Act · GDPR
-          </span>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-3xl px-5 pb-20 pt-10">
-        <h1 className="font-display text-4xl font-semibold leading-tight text-backdrop-foreground sm:text-5xl print:text-foreground">
+    <main className="pb-24 sm:pb-30">
+      <section className={cn(section, "pt-16 text-center sm:pt-24")}>
+        <h1 className="mx-auto max-w-4xl font-display text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] md:text-[4.5rem]">
           Can we use this AI tool?
         </h1>
-        <p className="mt-3 max-w-prose text-lg text-backdrop-muted print:hidden">
+        <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground">
           For municipalities and companies buying AI tools. A clear green, amber or red, and exactly
           what is missing for a yes. You decide; we make the way there faster.
         </p>
+        <img
+          src={heroAsset.url}
+          alt="A laptop on an oak table in a sunlit Scandinavian meeting room, showing a traffic light with the green lamp lit"
+          width={1792}
+          height={1008}
+          fetchPriority="high"
+          className="mt-12 aspect-[16/9] w-full rounded-3xl object-cover shadow-photo sm:mt-16"
+        />
+        <div className="mt-10 flex flex-col items-center gap-4">
+          <Button asChild size="lg">
+            <Link to="/check">
+              Start a check <ArrowRight />
+            </Link>
+          </Button>
+          <p className="text-sm text-muted-foreground">No account needed · EU AI Act · GDPR</p>
+        </div>
+      </section>
 
-        {/* Paper sheet: everything below the title stays dark ink on paper. */}
-        <div className="mt-8 glass-sheet rounded-xl p-4 sm:p-8 print:mt-4 print:p-0">
-          <ol className="mb-6 flex print:hidden flex-wrap gap-x-6 gap-y-2 text-sm">
-            {STEPS.map((s, i) => (
-              <li
-                key={s.id}
-                aria-current={i === current ? "step" : undefined}
-                className={cn(
-                  "flex items-center gap-2",
-                  i === current ? "font-medium" : "text-muted-foreground",
-                )}
-              >
-                <span
-                  className={cn(
-                    "flex size-6 items-center justify-center rounded-full border font-mono text-xs",
-                    i <= current && "border-primary bg-primary text-primary-foreground",
-                  )}
-                >
-                  {i + 1}
-                </span>
-                {s.label}
+      <section id="how-it-works" className={cn(section, "scroll-mt-24 pt-24 sm:pt-30")}>
+        <Reveal>
+          <p className="eyebrow">How it works</p>
+          <h2 className={cn(h2, "mt-3")}>Three steps to an answer</h2>
+          <ol className="mt-10 grid gap-6 md:grid-cols-3">
+            {STEPS.map(({ n, title, text, mock: Mock }) => (
+              <li key={title} className="card-hover rounded-3xl border bg-card p-6 shadow-sheet">
+                <Mock />
+                <p className="eyebrow mt-6">Step {n}</p>
+                <h3 className="mt-1 font-display text-xl font-medium tracking-tight">{title}</h3>
+                <p className="mt-2 text-[0.9375rem] text-muted-foreground">{text}</p>
               </li>
             ))}
           </ol>
+        </Reveal>
+      </section>
 
-          {step === "describe" ? (
-            <DescribeStep
-              text={text}
-              onTextChange={setText}
-              vendorDoc={vendorDoc}
-              onVendorDocChange={setVendorDoc}
-              onRead={(read, readEvidence) => {
-                setAnswers(withCountry(read));
-                setEvidence(readEvidence);
-                setFormMode("review");
-                go("form");
-              }}
-              onSkip={() => {
-                setEvidence({});
-                setAnswers(withCountry);
-                setFormMode("wizard");
-                go("form");
-              }}
-            />
-          ) : null}
-          {step === "form" ? (
-            <FormStep
-              mode={formMode}
-              answers={answers}
-              evidence={evidence}
-              onChange={(next) => {
-                // A fact the user changes is their own answer, so its quote no longer applies.
-                setEvidence((old) =>
-                  Object.fromEntries(
-                    Object.entries(old).filter(
-                      ([key]) => next[key as FieldKey] === answers[key as FieldKey],
-                    ),
-                  ),
-                );
-                setAnswers(next);
-              }}
-              onBack={() => go("describe")}
-              onSubmit={() => go("result")}
-            />
-          ) : null}
-          {step === "result" ? (
-            <ResultView
-              answers={answers}
-              evidence={evidence}
-              onEdit={() => {
-                setFormMode("review");
-                go("form");
-              }}
-              onRestart={() => {
-                setText("");
-                setVendorDoc(null);
-                setAnswers(emptyAnswers());
-                setEvidence({});
-                go("describe");
-              }}
-            />
-          ) : null}
-        </div>
-      </main>
-    </div>
+      <section className={cn(section, "pt-24 sm:pt-30")}>
+        <Reveal className="grid items-center gap-10 md:grid-cols-2 md:gap-16">
+          <div>
+            <p className="eyebrow">How the answer is made</p>
+            <h2 className={cn(h2, "mt-3")}>AI never decides</h2>
+            <p className="mt-5 max-w-md text-lg text-muted-foreground">
+              The AI only reads your description. Reviewed rules give the answer, with the law
+              behind every line.
+            </p>
+          </div>
+          <ReadingMock />
+        </Reveal>
+      </section>
+
+      <section className={cn(section, "pt-24 sm:pt-30")}>
+        <Reveal>
+          <p className="eyebrow">What you get</p>
+          <h2 className={cn(h2, "mt-3")}>Every layer in one answer</h2>
+          <ul className="mt-10 space-y-4">
+            {LAYERS.map((layer) => (
+              <li
+                key={layer.label}
+                className={cn(
+                  "grid gap-x-8 gap-y-1 rounded-2xl border border-l-4 bg-card px-6 py-5 shadow-sheet sm:grid-cols-[12rem_minmax(0,1fr)] sm:items-center",
+                  layer.band,
+                )}
+              >
+                <h3 className="font-display text-xl font-medium tracking-tight">{layer.label}</h3>
+                <p className="text-muted-foreground">{layer.text}</p>
+              </li>
+            ))}
+          </ul>
+        </Reveal>
+      </section>
+
+      <section className={cn(section, "pt-24 sm:pt-30")}>
+        <Reveal>
+          <p className="eyebrow">Example results</p>
+          <h2 className={cn(h2, "mt-3")}>Green, amber or red</h2>
+          <ul className="mt-10 grid gap-6 md:grid-cols-3">
+            {EXAMPLES.map(({ light, word, icon: Icon, verdict, text }) => (
+              <li key={light} className="card-hover rounded-3xl border bg-card p-6 shadow-sheet">
+                <div className="flex items-center gap-4">
+                  <TrafficLight light={light} size="sm" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-medium">
+                    <Icon className="size-4" aria-hidden /> {word}
+                  </span>
+                </div>
+                <h3 className="mt-5 font-display text-xl font-medium tracking-tight">{verdict}</h3>
+                <p className="mt-2 text-[0.9375rem] text-muted-foreground">{text}</p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-12 flex justify-center">
+            <Button asChild size="lg">
+              <Link to="/check">
+                Start a check <ArrowRight />
+              </Link>
+            </Button>
+          </div>
+        </Reveal>
+      </section>
+    </main>
   );
 }

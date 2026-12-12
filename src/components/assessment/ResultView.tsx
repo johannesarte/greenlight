@@ -1,4 +1,14 @@
-import { ArrowLeft, Ban, Check, Copy, ExternalLink, ListChecks, Printer, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  Ban,
+  Check,
+  ChevronDown,
+  Copy,
+  ExternalLink,
+  ListChecks,
+  Printer,
+  RotateCcw,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -34,7 +44,11 @@ const VERDICT: Record<Light, { word: string; icon: typeof Check; text: string; t
     tone: "bg-signal-red-soft border-signal-red/40",
   },
 };
-const ROLE = { deployer: "User of the tool (deployer)", provider: "Provider", unknown: "Not yet known" };
+const ROLE = {
+  deployer: "User of the tool (deployer)",
+  provider: "Provider",
+  unknown: "Not yet known",
+};
 const RISK = {
   prohibited: "Prohibited",
   high_risk: "High-risk",
@@ -49,7 +63,14 @@ const PACK: Record<PackId, string> = {
   schools: "Schools",
   policy: "Your policy",
 };
-const LAYERS: { layer: Layer; label: string; title: string; text: string; band: string; badge: string }[] = [
+const LAYERS: {
+  layer: Layer;
+  label: string;
+  title: string;
+  text: string;
+  band: string;
+  badge: string;
+}[] = [
   {
     layer: "law",
     label: "Must",
@@ -86,11 +107,11 @@ function Why({ rule }: { rule: FiredRule }) {
         onClick={() => setOpen(!open)}
         className="mt-2 cursor-pointer text-sm underline underline-offset-2 print:hidden"
       >
-        {open ? "Hide why" : "Why?"}
+        {open ? "Hide source" : "Show source"}
       </button>
       {/* Always printed, so the brief stays traceable. */}
       <div className={cn("mt-2", open ? "block" : "hidden print:block")}>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>{rule.id}</span>
           <span>
             {rule.law}, {rule.article}
@@ -121,8 +142,12 @@ function Tags({ rule }: { rule: FiredRule }) {
   if (!rule.then.owner && !rule.then.effort) return null;
   return (
     <span className="ml-2 inline-flex gap-1.5 align-middle text-xs font-normal text-muted-foreground">
-      {rule.then.owner ? <span className="rounded-sm border px-1.5 py-0.5">{rule.then.owner}</span> : null}
-      {rule.then.effort ? <span className="rounded-sm border px-1.5 py-0.5">{rule.then.effort}</span> : null}
+      {rule.then.owner ? (
+        <span className="rounded-sm border px-1.5 py-0.5">{rule.then.owner}</span>
+      ) : null}
+      {rule.then.effort ? (
+        <span className="rounded-sm border px-1.5 py-0.5">{rule.then.effort}</span>
+      ) : null}
     </span>
   );
 }
@@ -140,7 +165,11 @@ export function ResultView({
 }) {
   const [policyIds, setPolicyIds] = useState<string[]>([]);
   const [doneIds, setDoneIds] = useState<string[]>([]);
-  const result = useMemo(() => assess(answers, { policyIds, doneIds }), [answers, policyIds, doneIds]);
+  const [whyOpen, setWhyOpen] = useState(false);
+  const result = useMemo(
+    () => assess(answers, { policyIds, doneIds }),
+    [answers, policyIds, doneIds],
+  );
   const verdict = VERDICT[result.light];
   const Icon = verdict.icon;
   const n = result.openSteps;
@@ -164,15 +193,25 @@ export function ResultView({
         {result.packs.map((p) => PACK[p]).join(", ")} · Schema version {SCHEMA_VERSION}
       </p>
 
-      <section aria-live="polite" className={cn("rounded-lg border p-6 shadow-sheet sm:p-8", verdict.tone)}>
+      <section
+        aria-live="polite"
+        className={cn(
+          "rounded-3xl border p-6 shadow-sheet transition-colors duration-300 ease-out sm:p-8",
+          "animate-in fade-in zoom-in-[0.96] duration-300 motion-reduce:animate-none motion-reduce:transition-none print:animate-none",
+          verdict.tone,
+        )}
+      >
         <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-6">
           <TrafficLight light={result.light} />
           <div className="min-w-0">
             <p className="text-sm text-muted-foreground">Can we use {toolName}?</p>
-            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-foreground px-3 py-1 text-sm font-medium text-background">
               <Icon className="size-4" /> <span data-testid="verdict-word">{verdict.word}</span>
             </p>
-            <h2 data-testid="verdict" className="mt-2 font-display text-3xl font-semibold sm:text-4xl">
+            <h2
+              data-testid="verdict"
+              className="mt-2 font-display text-3xl font-medium tracking-tight sm:text-4xl"
+            >
               {title}
             </h2>
             <p className="mt-1">{verdict.text}</p>
@@ -181,8 +220,10 @@ export function ResultView({
       </section>
 
       {stops.length + steps.length + result.unknownFields.length > 0 ? (
-        <section className="rounded-lg border glass-card p-6 sm:p-8">
-          <h3 className="font-display text-xl font-semibold">What is missing for a yes</h3>
+        <section className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
+          <h3 className="font-display text-xl font-medium tracking-tight">
+            What is missing for a yes
+          </h3>
           <ul className="mt-4 space-y-4">
             {stops.map((rule) => (
               <li key={rule.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
@@ -192,7 +233,8 @@ export function ResultView({
                   <p className="mt-0.5 text-sm">{rule.then.obligation}</p>
                   {rule.then.fix ? (
                     <p className="mt-1 text-sm">
-                      <strong className="font-medium">What would change this:</strong> {rule.then.fix}
+                      <strong className="font-medium">What would change this:</strong>{" "}
+                      {rule.then.fix}
                     </p>
                   ) : null}
                 </div>
@@ -200,7 +242,7 @@ export function ResultView({
             ))}
             {result.unknownFields.map((field) => (
               <li key={field} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-                <span className="mt-0.5 flex size-5 items-center justify-center rounded-sm border border-dashed border-signal-amber-ink font-mono text-xs text-signal-amber-ink">
+                <span className="mt-0.5 flex size-5 items-center justify-center rounded-sm border border-dashed border-signal-amber-ink text-xs text-signal-amber-ink">
                   ?
                 </span>
                 <div className="min-w-0">
@@ -222,11 +264,16 @@ export function ResultView({
                   className="mt-0.5 size-5"
                   checked={rule.done}
                   onCheckedChange={(on) =>
-                    setDoneIds((ids) => (on === true ? [...ids, rule.id] : ids.filter((id) => id !== rule.id)))
+                    setDoneIds((ids) =>
+                      on === true ? [...ids, rule.id] : ids.filter((id) => id !== rule.id),
+                    )
                   }
                 />
                 <div className={cn("min-w-0", rule.done && "text-muted-foreground")}>
-                  <label htmlFor={`step-${rule.id}`} className={cn("cursor-pointer font-medium", rule.done && "line-through")}>
+                  <label
+                    htmlFor={`step-${rule.id}`}
+                    className={cn("cursor-pointer font-medium", rule.done && "line-through")}
+                  >
                     {rule.title}
                   </label>
                   <Tags rule={rule} />
@@ -241,10 +288,12 @@ export function ResultView({
       <DataCard answers={answers} evidence={evidence} guide={result.dataGuide} onEdit={onEdit} />
 
       {tender.length > 0 ? (
-        <section className="rounded-lg border glass-card p-6 sm:p-8">
+        <section className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
             <div className="min-w-0">
-              <h3 className="font-display text-xl font-semibold">For the tender documents</h3>
+              <h3 className="font-display text-xl font-medium tracking-tight">
+                For the tender documents
+              </h3>
               <p className="mt-1 text-sm text-muted-foreground">
                 Requirements ready to paste into the procurement, taken from the rules that apply.
               </p>
@@ -271,76 +320,110 @@ export function ResultView({
         </section>
       ) : null}
 
-      {LAYERS.map(({ layer, label, title: layerTitle, text, band, badge }) => {
-        const rules = result.fired.filter((r) => r.layer === layer && r.id !== "UNKNOWNS");
-        return (
-          <section
-            key={layer}
-            data-testid={`layer-${layer}`}
-            className={cn("rounded-lg border border-l-4 glass-card p-6 sm:p-8", band)}
-          >
-            <span className={cn("rounded-sm px-2 py-0.5 text-xs font-medium text-primary-foreground", badge)}>
-              {label}
+      <section className="rounded-2xl border bg-card shadow-sheet print:hidden">
+        <button
+          type="button"
+          aria-expanded={whyOpen}
+          aria-controls="result-layers"
+          onClick={() => setWhyOpen(!whyOpen)}
+          className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-4 rounded-2xl p-6 text-left sm:px-8"
+        >
+          <span className="min-w-0">
+            <span className="block font-display text-xl font-medium tracking-tight">Why?</span>
+            <span className="mt-1 block text-sm text-muted-foreground">
+              The rules behind this answer: the law, our recommendations and your own policy.
             </span>
-            <h3 className="mt-2 font-display text-xl font-semibold">{layerTitle}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{text}</p>
-            {layer === "law" ? (
-              <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
-                <div>
-                  <dt className="text-muted-foreground">Your role</dt>
-                  <dd className="font-medium">{ROLE[result.role]}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">AI Act risk class</dt>
-                  <dd className="font-medium">{RISK[result.riskClass]}</dd>
-                </div>
-                <div>
-                  <dt className="text-muted-foreground">Rule packs used</dt>
-                  <dd className="font-medium">{result.packs.map((p) => PACK[p]).join(" · ")}</dd>
-                </div>
-              </dl>
-            ) : null}
-            {layer === "policy" ? (
-              <div className="mt-5 space-y-3 rounded-md bg-muted p-4 print:hidden">
-                <p className="text-sm font-medium">
-                  Template of common rules. Switch on the ones your organisation has.
-                </p>
-                {POLICY_RULES.map((rule) => (
-                  <label key={rule.id} className="flex items-center gap-3 text-sm">
-                    <Switch
-                      checked={policyIds.includes(rule.id)}
-                      onCheckedChange={(on) =>
-                        setPolicyIds((ids) => (on ? [...ids, rule.id] : ids.filter((id) => id !== rule.id)))
-                      }
-                    />
-                    <span className="min-w-0">{rule.title}</span>
-                  </label>
-                ))}
-              </div>
-            ) : null}
-            {rules.length > 0 ? (
-              <ul className="mt-3 divide-y">
-                {rules.map((rule) => (
-                  <li key={rule.id} className="py-4">
-                    <p className="font-medium">
-                      {rule.title}
-                      <Tags rule={rule} />
-                    </p>
-                    <p className="mt-1 text-sm">{rule.then.obligation}</p>
-                    <Why rule={rule} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-4 text-sm text-muted-foreground">
-                {layer === "policy" ? "No internal rule applies." : "Nothing applies here."}
-              </p>
+          </span>
+          <ChevronDown
+            aria-hidden
+            className={cn(
+              "size-5 shrink-0 text-muted-foreground transition-transform duration-200 ease-out motion-reduce:transition-none",
+              whyOpen && "rotate-180",
             )}
-          </section>
-        );
-      })}
+          />
+        </button>
+      </section>
 
-      <details className="rounded-lg border glass-card p-6 print:hidden">
+      {/* Always printed, so the brief stays traceable. */}
+      <div id="result-layers" className={cn("space-y-6", whyOpen ? "block" : "hidden print:block")}>
+        {LAYERS.map(({ layer, label, title: layerTitle, text, band, badge }) => {
+          const rules = result.fired.filter((r) => r.layer === layer && r.id !== "UNKNOWNS");
+          return (
+            <section
+              key={layer}
+              data-testid={`layer-${layer}`}
+              className={cn("rounded-2xl border border-l-4 bg-card p-6 shadow-sheet sm:p-8", band)}
+            >
+              <span
+                className={cn(
+                  "rounded-sm px-2 py-0.5 text-xs font-medium text-primary-foreground",
+                  badge,
+                )}
+              >
+                {label}
+              </span>
+              <h3 className="mt-2 font-display text-xl font-medium tracking-tight">{layerTitle}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{text}</p>
+              {layer === "law" ? (
+                <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                  <div>
+                    <dt className="text-muted-foreground">Your role</dt>
+                    <dd className="font-medium">{ROLE[result.role]}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">AI Act risk class</dt>
+                    <dd className="font-medium">{RISK[result.riskClass]}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Rule packs used</dt>
+                    <dd className="font-medium">{result.packs.map((p) => PACK[p]).join(" · ")}</dd>
+                  </div>
+                </dl>
+              ) : null}
+              {layer === "policy" ? (
+                <div className="mt-5 space-y-3 rounded-md bg-muted p-4 print:hidden">
+                  <p className="text-sm font-medium">
+                    Template of common rules. Switch on the ones your organisation has.
+                  </p>
+                  {POLICY_RULES.map((rule) => (
+                    <label key={rule.id} className="flex items-center gap-3 text-sm">
+                      <Switch
+                        checked={policyIds.includes(rule.id)}
+                        onCheckedChange={(on) =>
+                          setPolicyIds((ids) =>
+                            on ? [...ids, rule.id] : ids.filter((id) => id !== rule.id),
+                          )
+                        }
+                      />
+                      <span className="min-w-0">{rule.title}</span>
+                    </label>
+                  ))}
+                </div>
+              ) : null}
+              {rules.length > 0 ? (
+                <ul className="mt-3 divide-y">
+                  {rules.map((rule) => (
+                    <li key={rule.id} className="py-4">
+                      <p className="font-medium">
+                        {rule.title}
+                        <Tags rule={rule} />
+                      </p>
+                      <p className="mt-1 text-sm">{rule.then.obligation}</p>
+                      <Why rule={rule} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-4 text-sm text-muted-foreground">
+                  {layer === "policy" ? "No internal rule applies." : "Nothing applies here."}
+                </p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+
+      <details className="rounded-2xl border bg-card p-6 shadow-sheet print:hidden">
         <summary className="cursor-pointer font-medium">The facts this answer is based on</summary>
         <p className="mt-2 text-sm text-muted-foreground">
           These fields are all the rules ever see. Schema version {SCHEMA_VERSION}.

@@ -30,9 +30,9 @@
  */
 
 @theme inline {
-  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --font-display: "Inter Tight", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
   --color-signal-green: var(--signal-green);
   --color-signal-green-soft: var(--signal-green-soft);
   --color-signal-amber: var(--signal-amber);
@@ -44,10 +44,10 @@
   --color-layer-law: var(--layer-law);
   --color-layer-advice: var(--layer-advice);
   --color-layer-policy: var(--layer-policy);
+  --color-primary-hover: var(--primary-hover);
   --shadow-sheet: var(--shadow-sheet);
-  --color-backdrop: var(--backdrop);
-  --color-backdrop-foreground: var(--backdrop-foreground);
-  --color-backdrop-muted: var(--backdrop-muted);
+  --shadow-lift: var(--shadow-lift);
+  --shadow-photo: var(--shadow-photo);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -91,139 +91,105 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  /* Paper and ink: a reviewed legal memo, not a dashboard. */
-  --background: oklch(0.972 0.012 85);
-  --foreground: oklch(0.22 0.035 265);
-  --card: oklch(0.992 0.006 85);
-  --card-foreground: oklch(0.22 0.035 265);
-  --popover: oklch(0.992 0.006 85);
-  --popover-foreground: oklch(0.22 0.035 265);
-  --primary: oklch(0.27 0.06 265);
-  --primary-foreground: oklch(0.98 0.008 85);
-  --secondary: oklch(0.94 0.016 85);
-  --secondary-foreground: oklch(0.27 0.06 265);
-  --muted: oklch(0.945 0.014 85);
-  --muted-foreground: oklch(0.47 0.03 265);
-  --accent: oklch(0.925 0.02 85);
-  --accent-foreground: oklch(0.22 0.035 265);
-  --destructive: oklch(0.55 0.2 27);
-  --destructive-foreground: oklch(0.98 0.008 85);
-  --border: oklch(0.87 0.02 85);
-  --input: oklch(0.82 0.022 85);
-  --ring: oklch(0.45 0.08 265);
-  --signal-green: oklch(0.56 0.14 150);
-  --signal-green-soft: oklch(0.95 0.045 150);
-  --signal-amber: oklch(0.72 0.15 70);
-  --signal-amber-soft: oklch(0.955 0.055 85);
-  --signal-amber-ink: oklch(0.42 0.1 60);
-  --signal-red: oklch(0.55 0.2 27);
-  --signal-red-soft: oklch(0.95 0.035 27);
-  --signal-off: oklch(0.36 0.03 265);
-  /* Fixed bands so "must", "should" and "your rule" are never confused. */
-  --layer-law: oklch(0.27 0.06 265);
-  --layer-advice: oklch(0.58 0.09 205);
-  --layer-policy: oklch(0.5 0.14 320);
-  /* The animated page background is dark; text placed straight on it uses these. */
-  --backdrop: oklch(0.16 0.03 265);
-  --backdrop-foreground: oklch(0.98 0.008 85);
-  --backdrop-muted: oklch(0.88 0.015 85);
-  /* Frosted glass, light values (used in print and without the dark class). */
-  --glass-sheet: color-mix(in oklab, var(--background) 80%, transparent);
-  --glass-card: color-mix(in oklab, var(--card) 60%, transparent);
-  --glass-edge: inset 0 1px 0 color-mix(in oklab, white 70%, transparent),
-    inset 0 0 0 1px color-mix(in oklab, white 22%, transparent);
-  --shadow-sheet: 0 1px 0 color-mix(in oklab, var(--foreground) 6%, transparent),
-    0 12px 32px -18px color-mix(in oklab, var(--foreground) 28%, transparent);
+  --radius: 0.75rem;
+  /* Calm Nordic editorial: warm off-white, white cards, ink text, one forest-green accent. */
+  --background: oklch(0.98 0.005 78); /* #FAF8F5 */
+  --foreground: oklch(0.222 0.004 85); /* #1C1B19 */
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.222 0.004 85);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.222 0.004 85);
+  --primary: oklch(0.382 0.061 164); /* #1F4D3A, buttons, links, focus rings */
+  --primary-hover: oklch(0.328 0.051 164);
+  --primary-foreground: oklch(1 0 0);
+  --secondary: oklch(0.956 0.009 85);
+  --secondary-foreground: oklch(0.222 0.004 85);
+  --muted: oklch(0.956 0.009 85);
+  --muted-foreground: oklch(0.515 0.012 82); /* #6B6760 */
+  --accent: oklch(0.956 0.009 85);
+  --accent-foreground: oklch(0.222 0.004 85);
+  --destructive: oklch(0.564 0.165 28);
+  --destructive-foreground: oklch(1 0 0);
+  --border: oklch(0.917 0.01 82); /* #E7E3DC */
+  --input: oklch(0.862 0.013 82);
+  --ring: oklch(0.382 0.061 164);
+  /* Status colours: only for the traffic light and the answers it gives. Never decoration. */
+  --signal-green: oklch(0.581 0.12 156); /* #2F8F5B */
+  --signal-green-soft: oklch(0.956 0.017 157);
+  --signal-amber: oklch(0.722 0.145 75); /* #D9961E */
+  --signal-amber-soft: oklch(0.96 0.03 86);
+  --signal-amber-ink: oklch(0.465 0.096 72);
+  --signal-red: oklch(0.564 0.165 28); /* #C4443B */
+  --signal-red-soft: oklch(0.946 0.018 26);
+  --signal-off: oklch(0.38 0.006 85);
+  /* Fixed bands so "must", "should" and "your rule" are never confused: navy, grey, purple. */
+  --layer-law: oklch(0.288 0.05 266);
+  --layer-advice: oklch(0.515 0.012 82);
+  --layer-policy: oklch(0.49 0.122 299);
+  --shadow-sheet: 0 1px 2px color-mix(in oklab, var(--foreground) 4%, transparent),
+    0 8px 24px -16px color-mix(in oklab, var(--foreground) 14%, transparent);
+  --shadow-lift: 0 2px 4px color-mix(in oklab, var(--foreground) 5%, transparent),
+    0 18px 40px -20px color-mix(in oklab, var(--foreground) 22%, transparent);
+  --shadow-photo: 0 30px 60px -30px color-mix(in oklab, var(--foreground) 30%, transparent);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
-
-/* The app is shown in this dark theme (class on the page wrapper in src/routes/index.tsx).
-   Screen only, so the printed decision brief keeps the light paper values from :root. */
-@media screen {
-  .dark {
-    color-scheme: dark;
-    --background: oklch(0.16 0.03 265);
-    --foreground: oklch(0.96 0.01 85);
-    --card: oklch(0.22 0.035 265);
-    --card-foreground: oklch(0.96 0.01 85);
-    --popover: oklch(0.22 0.035 265);
-    --popover-foreground: oklch(0.96 0.01 85);
-    --primary: oklch(0.95 0.012 85);
-    --primary-foreground: oklch(0.2 0.04 265);
-    --secondary: oklch(0.28 0.035 265);
-    --secondary-foreground: oklch(0.96 0.01 85);
-    --muted: oklch(0.28 0.035 265);
-    --muted-foreground: oklch(0.78 0.02 265);
-    --accent: oklch(0.32 0.04 265);
-    --accent-foreground: oklch(0.96 0.01 85);
-    --destructive: oklch(0.66 0.2 27);
-    --destructive-foreground: oklch(0.98 0.008 85);
-    --border: oklch(1 0 0 / 14%);
-    --input: oklch(1 0 0 / 24%);
-    --ring: oklch(0.72 0.05 265);
-    --signal-green: oklch(0.7 0.16 150);
-    --signal-green-soft: oklch(0.3 0.06 150);
-    --signal-amber: oklch(0.78 0.15 70);
-    --signal-amber-soft: oklch(0.32 0.06 70);
-    --signal-amber-ink: oklch(0.86 0.11 80);
-    --signal-red: oklch(0.68 0.2 27);
-    --signal-red-soft: oklch(0.3 0.07 27);
-    --signal-off: oklch(0.4 0.03 265);
-    --layer-law: oklch(0.86 0.04 265);
-    --layer-advice: oklch(0.78 0.09 205);
-    --layer-policy: oklch(0.78 0.11 320);
-    --shadow-sheet: 0 16px 40px -20px oklch(0 0 0 / 70%);
-    /* Dark frosted glass: the sheet dims and blurs the gradient, cards add a faint lighter pane. */
-    --glass-sheet: color-mix(in oklab, var(--background) 62%, transparent);
-    --glass-card: oklch(1 0 0 / 6%);
-    --glass-edge: inset 0 1px 0 oklch(1 0 0 / 16%), inset 0 0 0 1px oklch(1 0 0 / 7%);
-  }
+  --sidebar: oklch(0.98 0.005 78);
+  --sidebar-foreground: oklch(0.222 0.004 85);
+  --sidebar-primary: oklch(0.382 0.061 164);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.956 0.009 85);
+  --sidebar-accent-foreground: oklch(0.222 0.004 85);
+  --sidebar-border: oklch(0.917 0.01 82);
+  --sidebar-ring: oklch(0.382 0.061 164);
 }
 
 @layer base {
   * {
-    /* var(--border), not var(--color-border): the latter is resolved once at :root and ignores .dark. */
     border-color: var(--border);
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
   body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+    font-variant-numeric: tabular-nums;
     print-color-adjust: exact;
   }
-}
 
-/* The big sheet blurs the gradient behind it; cards inside only add a lighter pane and an edge highlight. */
-@utility glass-sheet {
-  background-color: var(--glass-sheet);
-  backdrop-filter: blur(24px) saturate(1.5);
-  box-shadow: var(--glass-edge), var(--shadow-sheet);
-  @media print {
-    background-color: transparent;
-    backdrop-filter: none;
-    box-shadow: none;
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
   }
 }
 
-@utility glass-card {
-  background-color: var(--glass-card);
-  box-shadow: var(--glass-edge), var(--shadow-sheet);
-  @media print {
-    background-color: var(--card);
-    box-shadow: none;
+/* Small uppercase label in the secondary colour. */
+@utility eyebrow {
+  font-size: 0.8125rem;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+}
+
+/* White card; add card-hover where the shadow should grow on hover. */
+@utility card-hover {
+  transition: box-shadow 250ms ease-out;
+  &:hover {
+    box-shadow: var(--shadow-lift);
   }
 }

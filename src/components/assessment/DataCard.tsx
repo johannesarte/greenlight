@@ -56,8 +56,8 @@ export function DataCard({
   onEdit: () => void;
 }) {
   return (
-    <section data-testid="data-card" className="rounded-lg border glass-card p-6 sm:p-8">
-      <h3 className="font-display text-xl font-semibold">What the tool does with your data</h3>
+    <section data-testid="data-card" className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
+      <h3 className="font-display text-xl font-medium tracking-tight">What the tool does with your data</h3>
       <p className="mt-1 text-sm text-muted-foreground">
         Each fact shows where it comes from: the vendor's text, your description or your own answer.
       </p>
