@@ -61,7 +61,7 @@ const CASES: {
 const CYCLE_MS = 6000;
 
 /**
- * A faded example answer under the input card. Decoration only: hidden from assistive
+ * A faded example answer at the top of the home page, above the headline. Decoration only: hidden from assistive
  * technology, never focusable, and always labelled "Example".
  */
 export function ExamplePreview({ paused, leaving }: { paused: boolean; leaving: boolean }) {
@@ -83,14 +83,14 @@ export function ExamplePreview({ paused, leaving }: { paused: boolean; leaving: 
     <div
       data-testid="example-preview"
       className={cn(
-        "relative -mt-10 transition-opacity duration-300 ease-out motion-reduce:transition-none print:hidden",
+        "relative transition-opacity duration-300 ease-out motion-reduce:transition-none print:hidden",
         leaving ? "opacity-0" : "opacity-100",
       )}
     >
       <div
         aria-hidden
         inert
-        className="pointer-events-none grid h-[33rem] overflow-hidden px-3 pt-24 opacity-35 blur-[4px] select-none [mask-image:linear-gradient(to_bottom,black_55%,transparent)] sm:px-8"
+        className="pointer-events-none grid h-[24rem] overflow-hidden px-3 pt-12 opacity-35 blur-[4px] select-none [mask-image:linear-gradient(to_bottom,black_30%,transparent_78%)] sm:px-8"
       >
         {CASES.map((example, i) => {
           const Icon = example.icon;
@@ -146,7 +146,7 @@ export function ExamplePreview({ paused, leaving }: { paused: boolean; leaving: 
       </div>
 
       {/* Sharp, so the preview is never mistaken for a real answer. */}
-      <div className="absolute inset-x-0 top-14 flex items-center justify-center gap-2">
+      <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-2">
         <span className="rounded-full border bg-card px-2.5 py-0.5 text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
           Example
         </span>

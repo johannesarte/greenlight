@@ -42,8 +42,22 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
 
   return (
     <main className="pb-24 sm:pb-30">
-      <div className="mx-auto max-w-3xl overflow-x-clip px-5 pt-12 sm:pt-20">
-        <h1 className="text-center font-display text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] md:text-[4.5rem] print:text-left print:text-4xl">
+      <div
+        className={cn(
+          "mx-auto max-w-3xl overflow-x-clip px-5",
+          step === "describe" ? "pt-6 print:pt-12" : "pt-12 sm:pt-20",
+        )}
+      >
+        {/* The example sits at the very top; the headline rests where it fades out. */}
+        {step === "describe" ? (
+          <ExamplePreview paused={typing || text.length > 0} leaving={reading} />
+        ) : null}
+        <h1
+          className={cn(
+            "relative text-center font-display text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] md:text-[4.5rem] print:mt-0 print:text-left print:text-4xl",
+            step === "describe" && "-mt-28 sm:-mt-32",
+          )}
+        >
           Can we use this AI tool?
         </h1>
         {step === "describe" ? (
@@ -88,9 +102,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
         >
           {step === "describe" ? (
             <>
-              {/* Opaque and on top: the example below must never compete with the textarea. */}
               <div
-                className="relative z-10"
                 onFocus={() => setTyping(true)}
                 onBlur={() => setTyping(false)}
               >
@@ -114,7 +126,6 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
                   }}
                 />
               </div>
-              <ExamplePreview paused={typing || text.length > 0} leaving={reading} />
             </>
           ) : null}
           {step === "form" ? (
