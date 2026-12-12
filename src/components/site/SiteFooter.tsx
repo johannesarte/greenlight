@@ -1,5 +1,7 @@
 import { Link } from "@tanstack/react-router";
 
+import { Logo } from "./Logo";
+
 const linkClass = "rounded-sm transition-colors duration-200 hover:text-foreground";
 
 export function SiteFooter() {
@@ -7,7 +9,7 @@ export function SiteFooter() {
     <footer className="border-t print:hidden">
       <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-8 gap-y-4 px-5 py-10 text-sm text-muted-foreground">
         <p>
-          <span className="mr-3 font-display text-base font-medium text-foreground">Greenlight</span>
+          <Logo className="mr-3 align-baseline text-lg" />
           Built at Fixathon Lund 2026
         </p>
         <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">

@@ -44,3 +44,14 @@ Result checklist in two parts (Alexander, 12 Dec 2026)
 Open after these two requests
 - Tool catalog (6 tools) and the two "no published terms" rules need a person's review before real use.
 - Vendor lookup fills only data location and training; other vendor facts stay manual.
+
+Usage guideline (Johannes, 12 Dec 2026)
+- [x] "Create usage guideline" on green or fully ticked amber: template filled from facts, rules and data card; side panel with inline editing; approve, download, copy link; approved tools list and "already approved" note.
+
+New logo and dark mode (Alexander, 12 Dec 2026)
+- [x] Use the uploaded logo in the header and as the browser-tab icon.
+- [x] Add a dark mode the visitor can switch on (earlier rule was light only; memory said no logo icon in the header).
+
+Open after these requests
+- The guideline has no organisation name field yet: the title says "our organisation" until edited.
+- The data guide follows the facts, not ticked steps, so a ticked "sign the agreement" still lists personal data under "Never put in" until the fact is changed.

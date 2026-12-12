@@ -3,6 +3,9 @@ import { ArrowRight } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
+import { Logo } from "./Logo";
+import { ThemeToggle } from "./ThemeToggle";
+
 const linkClass =
   "rounded-sm text-[0.9375rem] text-muted-foreground transition-colors duration-200 hover:text-foreground data-[status=active]:text-foreground";
 
@@ -21,10 +24,11 @@ export function SiteHeader() {
             About
           </Link>
         </nav>
-        <Link to="/" className="min-w-0 rounded-sm font-display text-xl font-medium tracking-tight">
-          Greenlight
+        <Link to="/" className="min-w-0 rounded-sm">
+          <Logo className="text-2xl" />
         </Link>
-        <div className="flex justify-end">
+        <div className="flex items-center justify-end gap-2">
+          <ThemeToggle />
           <Button asChild size="lg">
             <Link to="/">
               Try a check <ArrowRight />

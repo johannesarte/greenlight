@@ -41,6 +41,9 @@
   --color-signal-red: var(--signal-red);
   --color-signal-red-soft: var(--signal-red-soft);
   --color-signal-off: var(--signal-off);
+  --color-signal-housing: var(--signal-housing);
+  --color-logo-ink: var(--logo-ink);
+  --color-logo-dot: var(--logo-dot);
   --color-layer-law: var(--layer-law);
   --color-layer-advice: var(--layer-advice);
   --color-layer-policy: var(--layer-policy);
@@ -90,7 +93,10 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-:root {
+/* Light is the default. ".paper" keeps a surface light in dark mode: the guideline is a white page. */
+:root,
+.paper {
+  color-scheme: light;
   --radius: 0.75rem;
   /* Calm Nordic editorial: warm off-white, white cards, ink text, one forest-green accent. */
   --background: oklch(0.98 0.005 78); /* #FAF8F5 */
@@ -122,6 +128,10 @@
   --signal-red: oklch(0.564 0.165 28); /* #C4443B */
   --signal-red-soft: oklch(0.946 0.018 26);
   --signal-off: oklch(0.38 0.006 85);
+  --signal-housing: oklch(0.222 0.004 85);
+  /* The wordmark: navy letters, green dot on the i. */
+  --logo-ink: oklch(0.255 0.035 250); /* #172433 */
+  --logo-dot: oklch(0.69 0.13 150);
   /* Fixed bands so "must", "should" and "your rule" are never confused: navy, grey, purple. */
   --layer-law: oklch(0.288 0.05 266);
   --layer-advice: oklch(0.515 0.012 82);
@@ -144,6 +154,57 @@
   --sidebar-accent-foreground: oklch(0.222 0.004 85);
   --sidebar-border: oklch(0.917 0.01 82);
   --sidebar-ring: oklch(0.382 0.061 164);
+}
+
+/* Dark mode, switched on from the header. Screen only: print is always light. Navy from the logo. */
+@media screen {
+  .dark {
+    color-scheme: dark;
+    --background: oklch(0.215 0.03 250);
+    --foreground: oklch(0.96 0.005 85);
+    --card: oklch(0.255 0.032 250);
+    --card-foreground: oklch(0.96 0.005 85);
+    --popover: oklch(0.255 0.032 250);
+    --popover-foreground: oklch(0.96 0.005 85);
+    --primary: oklch(0.76 0.13 155);
+    --primary-hover: oklch(0.82 0.12 155);
+    --primary-foreground: oklch(0.2 0.03 250);
+    --secondary: oklch(0.31 0.032 250);
+    --secondary-foreground: oklch(0.96 0.005 85);
+    --muted: oklch(0.31 0.032 250);
+    --muted-foreground: oklch(0.76 0.02 250);
+    --accent: oklch(0.31 0.032 250);
+    --accent-foreground: oklch(0.96 0.005 85);
+    --destructive: oklch(0.68 0.17 28);
+    --destructive-foreground: oklch(0.2 0.03 250);
+    --border: oklch(0.36 0.03 250);
+    --input: oklch(0.45 0.03 250);
+    --ring: oklch(0.76 0.13 155);
+    --signal-green: oklch(0.72 0.14 156);
+    --signal-green-soft: oklch(0.31 0.05 157);
+    --signal-amber: oklch(0.79 0.14 78);
+    --signal-amber-soft: oklch(0.33 0.05 80);
+    --signal-amber-ink: oklch(0.86 0.11 82);
+    --signal-red: oklch(0.68 0.17 28);
+    --signal-red-soft: oklch(0.32 0.06 26);
+    --signal-off: oklch(0.36 0.02 250);
+    --signal-housing: oklch(0.15 0.02 250);
+    --logo-ink: oklch(0.96 0.005 85);
+    --layer-law: oklch(0.78 0.08 266);
+    --layer-advice: oklch(0.78 0.015 250);
+    --layer-policy: oklch(0.78 0.1 299);
+    --shadow-sheet: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -16px oklch(0 0 0 / 0.6);
+    --shadow-lift: 0 2px 4px oklch(0 0 0 / 0.35), 0 18px 40px -20px oklch(0 0 0 / 0.7);
+    --shadow-photo: 0 30px 60px -30px oklch(0 0 0 / 0.7);
+    --sidebar: oklch(0.215 0.03 250);
+    --sidebar-foreground: oklch(0.96 0.005 85);
+    --sidebar-primary: oklch(0.76 0.13 155);
+    --sidebar-primary-foreground: oklch(0.2 0.03 250);
+    --sidebar-accent: oklch(0.31 0.032 250);
+    --sidebar-accent-foreground: oklch(0.96 0.005 85);
+    --sidebar-border: oklch(0.36 0.03 250);
+    --sidebar-ring: oklch(0.76 0.13 155);
+  }
 }
 
 @layer base {
@@ -199,4 +260,20 @@
   body { font-size: 8pt; line-height: 1.25; background: var(--card); }
   .decision-brief { font-size: 7.5pt; line-height: 1.25; }
   .brief-rule { break-inside: avoid; }
+  /* While a usage guideline is open, printing prints only the guideline, as a document. */
+  html.print-guideline { font-size: 10.5px; }
+  html.print-guideline body { overflow: visible !important; font-size: 10pt; line-height: 1.45; }
+  html.print-guideline body > :not(.guideline-sheet) { display: none !important; }
+  html.print-guideline .guideline-sheet {
+    position: static !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+    translate: none !important;
+    animation: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
 }

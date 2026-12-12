@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as CheckRouteImport } from './routes/check'
+import { Route as GuidelineRouteImport } from './routes/guideline'
 import { Route as MunicipalitiesRouteImport } from './routes/municipalities'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const CheckRoute = CheckRouteImport.update({
   path: '/check',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GuidelineRoute = GuidelineRouteImport.update({
+  id: '/guideline',
+  path: '/guideline',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MunicipalitiesRoute = MunicipalitiesRouteImport.update({
   id: '/municipalities',
   path: '/municipalities',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/check': typeof CheckRoute
+  '/guideline': typeof GuidelineRoute
   '/municipalities': typeof MunicipalitiesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/check': typeof CheckRoute
+  '/guideline': typeof GuidelineRoute
   '/municipalities': typeof MunicipalitiesRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/check': typeof CheckRoute
+  '/guideline': typeof GuidelineRoute
   '/municipalities': typeof MunicipalitiesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/check' | '/municipalities'
+  fullPaths: '/' | '/about' | '/check' | '/guideline' | '/municipalities'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/check' | '/municipalities'
-  id: '__root__' | '/' | '/about' | '/check' | '/municipalities'
+  to: '/' | '/about' | '/check' | '/guideline' | '/municipalities'
+  id: '__root__' | '/' | '/about' | '/check' | '/guideline' | '/municipalities'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   CheckRoute: typeof CheckRoute
+  GuidelineRoute: typeof GuidelineRoute
   MunicipalitiesRoute: typeof MunicipalitiesRoute
 }
 
@@ -92,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/guideline': {
+      id: '/guideline'
+      path: '/guideline'
+      fullPath: '/guideline'
+      preLoaderRoute: typeof GuidelineRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/municipalities': {
       id: '/municipalities'
       path: '/municipalities'
@@ -106,6 +123,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   CheckRoute: CheckRoute,
+  GuidelineRoute: GuidelineRoute,
   MunicipalitiesRoute: MunicipalitiesRoute,
 }
 export const routeTree = rootRouteImport

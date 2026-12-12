@@ -9,6 +9,8 @@ import { DEMOS, MUNICIPAL_POLICY_IDS, initialDemoAnswers } from "@/lib/assessmen
 import { policyRulesFrom } from "@/lib/assessment/policy";
 import { emptyAnswers, type Answers, type Evidence, type FieldKey } from "@/lib/assessment/schema";
 import { NO_VENDOR, applyVendorFacts, catalogFacts, findCatalogTool, vendorKey, type VendorCheck, type VendorFact } from "@/lib/assessment/vendors";
+import { addApproved, findApproved, loadApproved, removeApproved } from "@/lib/approved-tools";
+import type { Guideline } from "@/lib/assessment/guideline";
 import { NO_POLICY, loadCheck, saveCheck, type PolicyState } from "@/lib/saved-check";
 import { mergeReading } from "@/lib/assessment/validate";
 import { translateDescription } from "@/lib/translate.functions";
@@ -17,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { OrganisationStep, UseCaseStep, DemoReviewStep } from "./DemoSteps";
 import { PolicyStep } from "./PolicyStep";
 import { ExamplePreview } from "./ExamplePreview";
+import { ApprovedTools, GuidelinePanel } from "./GuidelinePanel";
 import { ResultView } from "./ResultView";
 
 const STEPS = ["Organisation", "Use case", "Policy", "Check", "Result"];
@@ -36,6 +39,11 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   const [countrySelected, setCountrySelected] = useState(false);
   const [reading, setReading] = useState(false);
   const [readFor, setReadFor] = useState("");
+  // Guidelines approved in this browser, and the one being shown from the list or the note.
+  const [approved, setApproved] = useState<Guideline[]>([]);
+  const [viewing, setViewing] = useState<Guideline | null>(null);
+  const [viewOpen, setViewOpen] = useState(false);
+  const view = (g: Guideline) => { setViewing(g); setViewOpen(true); };
   const lookup = useServerFn(lookupVendor);
   const read = useServerFn(translateDescription);
   // The newest tool being looked up; a late answer for an older name is ignored.
@@ -52,6 +60,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
       setVendor(saved.vendor.status === "looking" ? { ...saved.vendor, status: "unknown" } : saved.vendor);
       setReached(saved.reached); setDoneIds(saved.doneIds);
     }
+    setApproved(loadApproved());
     setLoaded(true);
   }, []);
   useEffect(() => {
@@ -122,6 +131,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   const policyIds = policy.example ? MUNICIPAL_POLICY_IDS : [];
   const policyRules = useMemo(() => policyRulesFrom(policy.drafts, policy.name ?? ""), [policy]);
   const intro = step < 3;
+  const already = step >= 1 ? findApproved(approved, answers.tool.name) : undefined;
 
   return <main className="pb-24 sm:pb-30 print:pb-0">
     <div className={cn("mx-auto max-w-3xl overflow-x-clip px-5 print:max-w-none print:px-0", intro ? "pt-6" : "pt-12 sm:pt-20 print:pt-0")}>
@@ -146,6 +156,10 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
         </ol>
         <Progress className="mx-auto mt-4 h-1 max-w-lg" value={((step + 1) / STEPS.length) * 100} aria-label="Check progress" />
       </div>
+      {already?.approval ? <p data-testid="approved-note" className="mb-4 rounded-xl border bg-card px-4 py-3 text-center text-sm print:hidden">
+        Already approved for {already.purpose} on {already.approval.on} –{" "}
+        <button type="button" onClick={() => view(already)} className="cursor-pointer font-medium text-primary underline underline-offset-2">view guideline</button>
+      </p> : null}
       <div key={step} onFocus={() => setTyping(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTyping(false); }}
         className="animate-in fade-in duration-300 motion-reduce:animate-none print:animate-none">
         {step === 0 ? <OrganisationStep answers={answers} onChange={change} onNext={() => go(1)} /> : null}
@@ -161,12 +175,15 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
             if (policy.name === null) setPolicy({ ...NO_POLICY, example: id === "chatbot" });
           }} /> : null}
         {step === 4 ? <ResultView answers={answers} evidence={evidence} policyIds={policyIds} policyRules={policyRules} doneIds={doneIds} onDoneChange={setDoneIds} onAnswer={setFacts}
+          onApproved={(g) => setApproved(addApproved(approved, g))}
           onEdit={() => go(3)} onRestart={() => {
             setText(""); setReadFor(""); setDoneIds([]); setEvidence({}); setVendor(NO_VENDOR); wanted.current = "";
             setAnswers({ ...emptyAnswers(), involvement: "use_as_is", country: answers.country, org_type: answers.org_type });
             setReached(2); go(1);
           }} /> : null}
       </div>
+      <ApprovedTools list={approved} onView={view} onRemove={(id) => setApproved(removeApproved(approved, id))} />
+      {viewing ? <GuidelinePanel open={viewOpen} onOpenChange={setViewOpen} guideline={viewing} /> : null}
       <p className="mt-6 text-center text-xs text-muted-foreground print:hidden">No login · AI only reads your description and policy and finds vendor terms; the rules decide · Saved in this browser</p>
     </div>
     {intro ? children : null}

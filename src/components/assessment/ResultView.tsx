@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowRight,
   Ban,
   Check,
   ChevronDown,
@@ -18,7 +19,11 @@ import { type Layer, type Light, type PackId, type Rule } from "@/lib/assessment
 import { SCHEMA_VERSION, type Answers, type Evidence } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
+import { loadDraft, saveDraft } from "@/lib/approved-tools";
+import { buildGuideline, canCreateGuideline, guidelineBasis, type Guideline } from "@/lib/assessment/guideline";
+
 import { DataCard } from "./DataCard";
+import { GuidelinePanel } from "./GuidelinePanel";
 import { DecisionBrief } from "./DecisionBrief";
 import { NextSteps } from "./NextSteps";
 import { TrafficLight } from "./TrafficLight";
@@ -168,8 +173,10 @@ export function ResultView({
   evidence,
   onEdit,
   onRestart,
-  policyIds, policyRules, doneIds, onDoneChange, onAnswer,
+  policyIds, policyRules, doneIds, onDoneChange, onAnswer, onApproved,
 }: {
+  /** A usage guideline was approved for this tool. */
+  onApproved: (guideline: Guideline) => void;
   answers: Answers;
   evidence: Evidence;
   onEdit: () => void;
@@ -187,6 +194,15 @@ export function ResultView({
     () => assess(answers, { policyIds, policyRules, doneIds, coreOnly: true }),
     [answers, policyIds, policyRules, doneIds],
   );
+  // The guideline draft belongs to the facts it was built from: change a fact and a new one is built.
+  const [guideline, setGuideline] = useState<Guideline | null>(null);
+  const [guidelineOpen, setGuidelineOpen] = useState(false);
+  const basis = useMemo(() => guidelineBasis(answers, result), [answers, result]);
+  const openGuideline = () => {
+    setGuideline(loadDraft(basis) ?? buildGuideline(answers, result, new Date().toISOString().slice(0, 10)));
+    setGuidelineOpen(true);
+  };
+  const keepGuideline = (next: Guideline) => { setGuideline(next); saveDraft(basis, next); };
   const verdict = VERDICT[result.light];
   const Icon = verdict.icon;
   const n = result.openSteps;
@@ -235,6 +251,18 @@ export function ResultView({
           </div>
         </div>
       </section>
+
+      {canCreateGuideline(result) ? (
+        <div className="flex justify-center">
+          <Button size="lg" onClick={openGuideline}>
+            Create usage guideline <ArrowRight aria-hidden />
+          </Button>
+        </div>
+      ) : null}
+      {guideline ? (
+        <GuidelinePanel open={guidelineOpen} onOpenChange={setGuidelineOpen} guideline={guideline} onChange={keepGuideline}
+          onApprove={(approved) => { keepGuideline(approved); onApproved(approved); }} />
+      ) : null}
 
       <NextSteps result={result} answers={answers} doneIds={doneIds} onDoneChange={onDoneChange} onAnswer={onAnswer} />
 

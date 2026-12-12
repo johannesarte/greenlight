@@ -13,7 +13,7 @@ export function TrafficLight({ light, size = "lg" }: { light: Light | null; size
       role="img"
       aria-label={light ? `Traffic light: ${light}` : "Traffic light"}
       className={cn(
-        "inline-flex shrink-0 flex-col rounded-full bg-foreground",
+        "inline-flex shrink-0 flex-col rounded-full bg-signal-housing",
         size === "lg" ? "gap-2.5 p-3" : "gap-1 p-1.5",
       )}
     >
