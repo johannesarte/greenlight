@@ -1,4 +1,4 @@
-import { Ban, Check, ListChecks, Pause, Play } from "lucide-react";
+import { Ban, Check, ListChecks } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { TrafficLight } from "@/components/assessment/TrafficLight";
@@ -62,7 +62,7 @@ const CYCLE_MS = 6000;
 
 /**
  * A faded example answer at the top of the home page, above the headline. Decoration only: hidden from assistive
- * technology, never focusable, and always labelled "Example".
+ * technology and never focusable. No label or pause button, by the user's choice.
  */
 export function ExamplePreview({ paused, leaving }: { paused: boolean; leaving: boolean }) {
   const [index, setIndex] = useState(0);
@@ -90,7 +90,7 @@ export function ExamplePreview({ paused, leaving }: { paused: boolean; leaving: 
       <div
         aria-hidden
         inert
-        className="pointer-events-none grid h-[24rem] overflow-hidden px-3 pt-12 opacity-35 blur-[4px] select-none [mask-image:linear-gradient(to_bottom,black_30%,transparent_78%)] sm:px-8"
+        className="pointer-events-none grid h-[24rem] overflow-hidden px-3 pt-4 opacity-35 blur-[4px] select-none [mask-image:linear-gradient(to_bottom,black_30%,transparent_78%)] sm:px-8"
       >
         {CASES.map((example, i) => {
           const Icon = example.icon;
@@ -143,25 +143,6 @@ export function ExamplePreview({ paused, leaving }: { paused: boolean; leaving: 
             </div>
           );
         })}
-      </div>
-
-      {/* Sharp, so the preview is never mistaken for a real answer. */}
-      <div className="absolute inset-x-0 top-0 flex items-center justify-center gap-2">
-        <span className="rounded-full border bg-card px-2.5 py-0.5 text-[0.6875rem] tracking-[0.08em] text-muted-foreground uppercase">
-          Example
-        </span>
-        <button
-          type="button"
-          onClick={() => setPlaying((p) => !p)}
-          aria-label={playing ? "Pause examples" : "Play examples"}
-          className="flex size-6 cursor-pointer items-center justify-center rounded-full border bg-card text-muted-foreground transition-colors duration-200 ease-out hover:text-foreground"
-        >
-          {playing ? (
-            <Pause className="size-3" aria-hidden />
-          ) : (
-            <Play className="size-3" aria-hidden />
-          )}
-        </button>
       </div>
     </div>
   );

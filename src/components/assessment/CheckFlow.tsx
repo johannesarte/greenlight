@@ -55,7 +55,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
         <h1
           className={cn(
             "relative text-center font-display text-[2.75rem] leading-[1.05] font-medium tracking-[-0.03em] md:text-[4.5rem] print:mt-0 print:text-left print:text-4xl",
-            step === "describe" && "-mt-28 sm:-mt-32",
+            step === "describe" && "-mt-36 sm:-mt-40",
           )}
         >
           Can we use this AI tool?
