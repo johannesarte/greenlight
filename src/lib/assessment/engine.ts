@@ -1,4 +1,4 @@
-import { RULES, type Condition, type Light, type PackId, type Rule } from "./rules";
+import { DATA_GUIDE, RULES, type Condition, type Light, type PackId, type Rule } from "./rules";
 import { EU_COUNTRIES, type Answers, type FieldKey } from "./schema";
 
 export type Role = "deployer" | "provider" | "unknown";
@@ -21,6 +21,16 @@ export interface Assessment {
   unknownFields: FieldKey[];
   /** Steps still open: unticked amber and red rules plus one per unknown fact. */
   openSteps: number;
+  /** Which kinds of data may go into this tool, one row per data type. */
+  dataGuide: DataGuideAnswer[];
+}
+
+export interface DataGuideAnswer {
+  id: string;
+  label: string;
+  examples: string;
+  light: Light;
+  text: string;
 }
 
 /** Red rules need the plan to change and unknown facts need an answer, so neither can be ticked off. */
@@ -72,7 +82,15 @@ function unknownFieldsOf(a: Answers, personalData: string): FieldKey[] {
   const out: FieldKey[] = [];
   const single: FieldKey[] = ["country", "org_type", "involvement", "decision_about_people", "scale", "human_override"];
   // Vendor facts only matter once personal data is, or may be, involved.
-  if (personalData !== "no") single.push("data_location", "vendor_trains_on_data", "dpa_signed");
+  if (personalData !== "no") single.push(
+      "data_location",
+      "vendor_trains_on_data",
+      "dpa_signed",
+      "vendor_staff_access",
+      "retention",
+      "vendor_jurisdiction",
+      "subprocessors",
+    );
   for (const key of single) if (a[key] === "unknown") out.push(key);
   const multi: FieldKey[] = ["purposes", "affected_groups", "public_interaction", "data_categories"];
   for (const key of multi) if (a[key].length === 0) out.push(key);
@@ -178,5 +196,10 @@ export function assess(
     open.filter((rule) => rule.then.light !== "green" && rule.id !== "UNKNOWNS").length +
     unknownFields.length;
 
-  return { light, role, riskClass, packs, fired, unknownFields, openSteps };
+  const dataGuide = DATA_GUIDE.flatMap(({ id, label, examples, levels }) => {
+    const level = levels.find((l) => matches(l.when, facts));
+    return level ? [{ id, label, examples, light: level.light, text: level.text }] : [];
+  });
+
+  return { light, role, riskClass, packs, fired, unknownFields, openSteps, dataGuide };
 }

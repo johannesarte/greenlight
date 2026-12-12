@@ -318,6 +318,58 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: "GDPR-RETENTION",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 5(1)(e)",
+    title: "Agree how long data is kept",
+    when: { all: [personal, { field: "retention", equals: "longer" }] },
+    then: {
+      light: "amber",
+      obligation:
+        "Personal data may not be kept longer than needed. Agree a deletion period with the vendor, or switch on automatic deletion.",
+      owner: "Legal",
+      effort: "Days",
+      tender:
+        "The vendor deletes our data within an agreed period, and at the latest when the contract ends.",
+    },
+  },
+  {
+    id: "GDPR-SUBPROCESSORS",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 28(2), 28(4)",
+    title: "Know the vendor's subcontractors",
+    when: { all: [personal, { field: "subprocessors", contains_any: ["eu_only", "outside_eu"] }] },
+    then: {
+      light: "green",
+      obligation:
+        "Get the vendor's list of subcontractors that handle your data, and make sure the agreement lets you object to new ones.",
+      owner: "Legal",
+      effort: "Hours",
+      tender:
+        "The vendor lists every subcontractor that handles our data and its country, and tells us before adding a new one.",
+    },
+  },
+  {
+    id: "GDPR-SUBPROCESSOR-TRANSFER",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Chapter V (Art. 44–49), Art. 28(4)",
+    title: "Subcontractors outside the EU",
+    when: { all: [personal, { field: "subprocessors", equals: "outside_eu" }] },
+    then: {
+      light: "amber",
+      obligation:
+        "A subcontractor outside the EU means personal data leaves the EU, even when the vendor itself stores it in the EU. Check that each such transfer has a legal basis.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
     id: "UNKNOWNS",
     pack: "base",
     layer: "law",
@@ -405,7 +457,23 @@ export const RULES: Rule[] = [
       fix: "Keep classified information out of the tool entirely.",
     },
   },
-
+  {
+    id: "SE-US-JURISDICTION",
+    pack: "public_sector",
+    layer: "advice",
+    law: "Swedish public-sector guidance on cloud services",
+    article: "Foreign jurisdiction",
+    reviewed: "2026-12-12",
+    title: "Vendor under US law",
+    when: { all: [personal, sePublic, { field: "vendor_jurisdiction", equals: "us" }] },
+    then: {
+      light: "amber",
+      obligation:
+        "The vendor is under US law, so US authorities may be able to demand the data even when it is stored in the EU. Weigh this in the secrecy check before sharing anything covered by secrecy.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
   {
     id: "LOU-REQUIREMENTS",
     pack: "public_sector",
@@ -619,6 +687,23 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: "REC-STAFF-ACCESS",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Vendor staff access",
+    title: "Limit who at the vendor can read it",
+    when: { all: [personal, { field: "vendor_staff_access", equals: "yes" }] },
+    then: {
+      light: "green",
+      obligation:
+        "Ask the vendor to switch off staff review of what you put in, or to limit it to cases you approve.",
+      owner: "IT",
+      effort: "Hours",
+      tender: "The vendor's staff do not read our content without our approval.",
+    },
+  },
+  {
     id: "REC-NO-TRAINING-CLAUSE",
     pack: "base",
     layer: "advice",
@@ -711,3 +796,97 @@ export const RULES: Rule[] = [
 ];
 
 export const POLICY_RULES = RULES.filter((r) => r.pack === "policy");
+
+// ---------- Data guide: which kinds of data may go into this tool ----------
+// Same five rows for every tool. The first level whose condition matches gives the answer,
+// so the last level of each row always matches.
+export interface DataGuideRow {
+  id: string;
+  label: string;
+  examples: string;
+  reviewed: string;
+  levels: { when: Condition; light: Light; text: string }[];
+}
+
+export const DATA_GUIDE: DataGuideRow[] = [
+  {
+    id: "public",
+    label: "Public information",
+    examples: "Press releases, published decisions",
+    reviewed: "2026-12-12",
+    levels: [{ when: { always: true }, light: "green", text: "Fine to put in." }],
+  },
+  {
+    id: "internal",
+    label: "Internal, not personal",
+    examples: "Draft texts, internal plans",
+    reviewed: "2026-12-12",
+    levels: [
+      {
+        when: { field: "vendor_trains_on_data", equals: "no" },
+        light: "green",
+        text: "Fine to put in: the vendor does not train on your data.",
+      },
+      {
+        when: { field: "vendor_trains_on_data", equals: "opt_out" },
+        light: "amber",
+        text: "Fine once the opt-out from training is switched on.",
+      },
+      {
+        when: { field: "vendor_trains_on_data", equals: "yes" },
+        light: "red",
+        text: "Keep it out: the vendor trains on what you put in.",
+      },
+      {
+        when: { always: true },
+        light: "amber",
+        text: "Wait until you know whether the vendor trains on your data.",
+      },
+    ],
+  },
+  {
+    id: "personal",
+    label: "Personal data",
+    examples: "Names, emails, case details about a person",
+    reviewed: "2026-12-12",
+    levels: [
+      {
+        when: { all: [{ field: "dpa_signed", equals: "yes" }, { field: "data_location", equals: "eu" }] },
+        light: "green",
+        text: "Allowed: the agreement with the vendor is signed and the data stays in the EU.",
+      },
+      {
+        when: { field: "dpa_signed", equals: "no" },
+        light: "red",
+        text: "Keep it out until the agreement with the vendor is signed.",
+      },
+      {
+        when: { always: true },
+        light: "amber",
+        text: "Only with a signed agreement with the vendor and an approved storage location.",
+      },
+    ],
+  },
+  {
+    id: "sensitive",
+    label: "Sensitive personal data",
+    examples: "Health, ethnicity, union membership, personal identity numbers",
+    reviewed: "2026-12-12",
+    levels: [
+      {
+        when: { always: true },
+        light: "red",
+        text: "Usually no. Only after an impact assessment (DPIA) and with a specific legal basis.",
+      },
+    ],
+  },
+  {
+    id: "secret",
+    label: "Secret or classified",
+    examples: "Information covered by secrecy, security-protected information",
+    reviewed: "2026-12-12",
+    levels: [
+      { when: { always: true }, light: "red", text: "Keep it out, unless it is approved for this specific tool." },
+    ],
+  },
+];

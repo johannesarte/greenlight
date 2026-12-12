@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Bump when a field or enum value changes: the form, the AI prompt and the rules change together.
-export const SCHEMA_VERSION = "1.1.0";
+export const SCHEMA_VERSION = "1.2.0";
 
 // EU and EEA member states by ISO code, plus "non_eu" for everything else.
 export const EU_COUNTRIES = [
@@ -50,6 +50,10 @@ export const DATA_LOCATIONS = ["eu", "non_eu", "unknown"] as const;
 export const VENDOR_TRAINING = ["yes", "no", "opt_out", "unknown"] as const;
 export const YES_NO_UNKNOWN = ["yes", "no", "unknown"] as const;
 export const SCALES = ["small", "medium", "large", "unknown"] as const;
+// Vendor facts for the data card. Usually read from the vendor's own documents.
+export const RETENTIONS = ["not_stored", "up_to_30_days", "up_to_1_year", "longer", "unknown"] as const;
+export const JURISDICTIONS = ["eu", "us", "other", "unknown"] as const;
+export const SUBPROCESSORS = ["none", "eu_only", "outside_eu", "unknown"] as const;
 export const HUMAN_OVERRIDES = ["always", "sometimes", "never", "unknown"] as const;
 
 export const answersSchema = z.object({
@@ -65,6 +69,10 @@ export const answersSchema = z.object({
   data_location: z.enum(DATA_LOCATIONS),
   vendor_trains_on_data: z.enum(VENDOR_TRAINING),
   dpa_signed: z.enum(YES_NO_UNKNOWN),
+  vendor_staff_access: z.enum(YES_NO_UNKNOWN),
+  retention: z.enum(RETENTIONS),
+  vendor_jurisdiction: z.enum(JURISDICTIONS),
+  subprocessors: z.enum(SUBPROCESSORS),
   scale: z.enum(SCALES),
   human_override: z.enum(HUMAN_OVERRIDES),
 });
@@ -84,11 +92,16 @@ export const FIELD_KEYS = [
   "data_location",
   "vendor_trains_on_data",
   "dpa_signed",
+  "vendor_staff_access",
+  "retention",
+  "vendor_jurisdiction",
+  "subprocessors",
   "scale",
   "human_override",
 ] as const satisfies readonly FieldKey[];
 
-export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: number }>>;
+/** `source` is set when the quote comes from the vendor's text instead of the user's description. */
+export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: number; source?: "vendor" }>>;
 
 export function emptyAnswers(): Answers {
   return {
@@ -104,6 +117,10 @@ export function emptyAnswers(): Answers {
     data_location: "unknown",
     vendor_trains_on_data: "unknown",
     dpa_signed: "unknown",
+    vendor_staff_access: "unknown",
+    retention: "unknown",
+    vendor_jurisdiction: "unknown",
+    subprocessors: "unknown",
     scale: "unknown",
     human_override: "unknown",
   };

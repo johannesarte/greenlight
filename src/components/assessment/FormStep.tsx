@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { COUNTRY_NAMES, COUNTRY_OPTIONS } from "@/lib/assessment/country";
-import { QUESTIONS, labelFor, type Question } from "@/lib/assessment/questions";
+import { QUESTIONS, WIZARD_QUESTIONS, labelFor, type Question } from "@/lib/assessment/questions";
 import type { Answers, Country, Evidence, FieldKey } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +61,7 @@ function ReadFrom({ evidence, field }: { evidence: Evidence; field: FieldKey }) 
     <p className="mt-3 flex items-start gap-2 rounded-md bg-muted px-3 py-2 text-sm">
       <Quote className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
       <span className="min-w-0">
-        We read this from “{read.quote}”.
+        We read this from “{read.quote}”{read.source === "vendor" ? " in the vendor's text" : ""}.
         {read.confidence < 0.7 ? (
           <strong className="ml-1 font-medium text-signal-amber-ink">We're not sure, please confirm.</strong>
         ) : null}
@@ -122,8 +122,8 @@ function ToolFields({ answers, evidence, onChange }: Props) {
 
 function Wizard({ onBack, onSubmit, ...props }: Props & { onBack: () => void; onSubmit: () => void }) {
   const [index, setIndex] = useState(0);
-  const total = QUESTIONS.length + 1;
-  const question = index === 0 ? undefined : QUESTIONS[index - 1];
+  const total = WIZARD_QUESTIONS.length + 1;
+  const question = index === 0 ? undefined : WIZARD_QUESTIONS[index - 1];
   const headingId = "wizard-question";
 
   return (

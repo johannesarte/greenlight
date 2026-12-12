@@ -8,9 +8,10 @@ import { Switch } from "@/components/ui/switch";
 import { assess, canTick, type FiredRule } from "@/lib/assessment/engine";
 import { UNKNOWN_TODO } from "@/lib/assessment/questions";
 import { POLICY_RULES, type Layer, type Light, type PackId } from "@/lib/assessment/rules";
-import { SCHEMA_VERSION, type Answers } from "@/lib/assessment/schema";
+import { SCHEMA_VERSION, type Answers, type Evidence } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
+import { DataCard } from "./DataCard";
 import { TrafficLight } from "./TrafficLight";
 
 const VERDICT: Record<Light, { word: string; icon: typeof Check; text: string; tone: string }> = {
@@ -128,10 +129,12 @@ function Tags({ rule }: { rule: FiredRule }) {
 
 export function ResultView({
   answers,
+  evidence,
   onEdit,
   onRestart,
 }: {
   answers: Answers;
+  evidence: Evidence;
   onEdit: () => void;
   onRestart: () => void;
 }) {
@@ -234,6 +237,8 @@ export function ResultView({
           </ul>
         </section>
       ) : null}
+
+      <DataCard answers={answers} evidence={evidence} guide={result.dataGuide} onEdit={onEdit} />
 
       {tender.length > 0 ? (
         <section className="rounded-lg border bg-card p-6 shadow-sheet sm:p-8">

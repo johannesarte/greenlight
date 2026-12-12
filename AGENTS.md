@@ -38,3 +38,7 @@ use the editor.
 - Changing a field or enum means updating schema, questions, AI JSON schema and rules together, and bumping `SCHEMA_VERSION`.
 - Packs load in a fixed order in `engine.ts`: EU base, national pack by `country`, sector packs, own policy; national rules never go in the base pack. Why: EU law is the same text in every member state.
 - Ticked steps are an engine input (`doneIds`), and only amber rules other than `UNKNOWNS` can be ticked. Why: the light must stay a pure function of facts, never UI state.
+- The data guide (which data types may go in) is data in `rules.ts` (`DATA_GUIDE`, first matching level wins) evaluated by the engine; components only render it. Why: it is a decision, so it must be testable like the rules.
+- Questions marked `vendorDetail` never become wizard screens; they are filled from pasted vendor text or the check screen, and count as unknowns only when personal data may go in. Why: the step-by-step form must stay short.
+- Evidence for a field is dropped when the user changes that field. Why: the data card shows each fact's source.
+- Vendor files (PDF, .docx) are turned into text in the browser by `src/lib/read-document.ts`, with its libraries imported inside the function; only the text goes to the server. Why: pdf.js needs browser globals, and the file itself should not leave the browser.

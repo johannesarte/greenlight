@@ -19,6 +19,10 @@ const SAFE = make({
   affected_groups: ["staff"],
   public_interaction: ["internal_only"],
   data_categories: ["no_personal"],
+  vendor_staff_access: "no",
+  retention: "up_to_30_days",
+  vendor_jurisdiction: "eu",
+  subprocessors: "none",
   scale: "small",
   human_override: "always",
 });
@@ -201,5 +205,91 @@ describe("AI reading check", () => {
   it("resets a field that has no quote at all", () => {
     const { answers } = validateExtraction("We use a tool.", make({ dpa_signed: "yes" }), []);
     expect(answers.dpa_signed).toBe("unknown");
+  });
+});
+
+describe("vendor data handling", () => {
+  // A company putting personal data into a tool whose vendor facts are all known and fine.
+  const PERSONAL = make({ ...SAFE, data_categories: ["personal"], data_location: "eu", vendor_trains_on_data: "no", dpa_signed: "yes" });
+  const guide = (a: Answers) => Object.fromEntries(assess(a, { today: TODAY }).dataGuide.map((row) => [row.id, row.light]));
+
+  it("unknown vendor facts keep the answer amber only when personal data goes in", () => {
+    const blank = { vendor_staff_access: "unknown", retention: "unknown", vendor_jurisdiction: "unknown", subprocessors: "unknown" } as const;
+    expect(assess(PERSONAL, { today: TODAY }).light).toBe("green");
+    const unknown = assess({ ...PERSONAL, ...blank }, { today: TODAY });
+    expect(unknown.light).toBe("amber");
+    expect(unknown.unknownFields).toEqual(["vendor_staff_access", "retention", "vendor_jurisdiction", "subprocessors"]);
+    expect(assess({ ...SAFE, ...blank }, { today: TODAY }).light).toBe("green");
+  });
+
+  it("keeping personal data longer than a year needs an agreed deletion period", () => {
+    const result = assess({ ...PERSONAL, retention: "longer" }, { today: TODAY });
+    expect(result.light).toBe("amber");
+    expect(ids(result)).toContain("GDPR-RETENTION");
+    expect(ids(assess({ ...PERSONAL, retention: "up_to_1_year" }, { today: TODAY }))).not.toContain("GDPR-RETENTION");
+  });
+
+  it("subcontractors outside the EU count as a transfer even when storage is in the EU", () => {
+    const outside = assess({ ...PERSONAL, subprocessors: "outside_eu" }, { today: TODAY });
+    expect(outside.light).toBe("amber");
+    expect(ids(outside)).toEqual(expect.arrayContaining(["GDPR-SUBPROCESSORS", "GDPR-SUBPROCESSOR-TRANSFER"]));
+    const inside = assess({ ...PERSONAL, subprocessors: "eu_only" }, { today: TODAY });
+    expect(inside.light).toBe("green");
+    expect(ids(inside)).toContain("GDPR-SUBPROCESSORS");
+    expect(ids(inside)).not.toContain("GDPR-SUBPROCESSOR-TRANSFER");
+  });
+
+  it("vendor staff reading the content adds a recommendation, not a stop", () => {
+    const result = assess({ ...PERSONAL, vendor_staff_access: "yes" }, { today: TODAY });
+    expect(result.light).toBe("green");
+    expect(result.fired.find((r) => r.id === "REC-STAFF-ACCESS")?.layer).toBe("advice");
+  });
+
+  it("a vendor under US law is flagged for Swedish public bodies only", () => {
+    const us = { ...PERSONAL, vendor_jurisdiction: "us" } as const;
+    const authority = assess({ ...us, org_type: "public_authority" }, { today: TODAY });
+    expect(ids(authority)).toContain("SE-US-JURISDICTION");
+    expect(authority.light).toBe("amber");
+    expect(ids(assess(us, { today: TODAY }))).not.toContain("SE-US-JURISDICTION");
+    expect(ids(assess({ ...us, org_type: "public_authority", country: "DE" }, { today: TODAY }))).not.toContain("SE-US-JURISDICTION");
+  });
+
+  it("data guide: internal text is a go only when the vendor does not train on it", () => {
+    expect(guide({ ...SAFE, vendor_trains_on_data: "no" })["internal"]).toBe("green");
+    expect(guide({ ...SAFE, vendor_trains_on_data: "opt_out" })["internal"]).toBe("amber");
+    expect(guide({ ...SAFE, vendor_trains_on_data: "yes" })["internal"]).toBe("red");
+    expect(guide({ ...SAFE, vendor_trains_on_data: "unknown" })["internal"]).toBe("amber");
+  });
+
+  it("data guide: personal data needs a signed agreement and EU storage", () => {
+    expect(guide(PERSONAL)["personal"]).toBe("green");
+    expect(guide({ ...PERSONAL, data_location: "non_eu" })["personal"]).toBe("amber");
+    expect(guide({ ...PERSONAL, dpa_signed: "unknown" })["personal"]).toBe("amber");
+    expect(guide({ ...PERSONAL, dpa_signed: "no" })["personal"]).toBe("red");
+  });
+
+  it("data guide: public information is always a go; sensitive and secret data always a stop", () => {
+    for (const answers of [SAFE, PERSONAL, emptyAnswers()]) {
+      const g = guide(answers);
+      expect([g["public"], g["sensitive"], g["secret"]]).toEqual(["green", "red", "red"]);
+    }
+  });
+
+  it("a fact read from the vendor's text is kept and marked as coming from the vendor", () => {
+    const text = "We want a chatbot for our website.";
+    const vendor = "Conversations are deleted after 30 days.";
+    const read = make({ retention: "up_to_30_days", data_location: "eu" });
+    const { answers, evidence } = validateExtraction(
+      text,
+      read,
+      [
+        { field: "retention", quote: "deleted after 30 days", confidence: 0.9 },
+        { field: "data_location", quote: "stored in Ireland", confidence: 0.9 },
+      ],
+      vendor,
+    );
+    expect(answers.retention).toBe("up_to_30_days");
+    expect(evidence.retention?.source).toBe("vendor");
+    expect(answers.data_location).toBe("unknown");
   });
 });

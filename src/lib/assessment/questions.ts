@@ -8,6 +8,8 @@ export interface Question {
   options: { value: string; label: string }[];
   /** Multi only: choosing this option clears the others, and the other way round. */
   exclusive?: string;
+  /** Vendor detail a buyer rarely knows by heart: read from the vendor's text or filled in later, never a wizard screen. */
+  vendorDetail?: true;
 }
 
 const DONT_KNOW = { value: "unknown", label: "Don't know" };
@@ -143,6 +145,54 @@ export const QUESTIONS: Question[] = [
     options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, DONT_KNOW],
   },
   {
+    field: "vendor_staff_access",
+    kind: "single",
+    vendorDetail: true,
+    title: "Can the vendor's staff read what you put in?",
+    why: "Letting someone else read the information can count as sharing it.",
+    options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, DONT_KNOW],
+  },
+  {
+    field: "retention",
+    kind: "single",
+    vendorDetail: true,
+    title: "How long does the vendor keep your data?",
+    why: "Personal data may not be kept longer than needed.",
+    options: [
+      { value: "not_stored", label: "Not kept after the answer" },
+      { value: "up_to_30_days", label: "Up to 30 days" },
+      { value: "up_to_1_year", label: "Up to a year" },
+      { value: "longer", label: "Longer, or no set limit" },
+      DONT_KNOW,
+    ],
+  },
+  {
+    field: "vendor_jurisdiction",
+    kind: "single",
+    vendorDetail: true,
+    title: "Which country's law is the vendor under?",
+    why: "A vendor's home country can demand access to data, wherever it is stored.",
+    options: [
+      { value: "eu", label: "An EU or EEA country" },
+      { value: "us", label: "The United States" },
+      { value: "other", label: "Another country" },
+      DONT_KNOW,
+    ],
+  },
+  {
+    field: "subprocessors",
+    kind: "single",
+    vendorDetail: true,
+    title: "Do other companies handle your data for the vendor?",
+    why: "Subcontractors get access too, and where they are counts.",
+    options: [
+      { value: "none", label: "No" },
+      { value: "eu_only", label: "Yes, all in the EU" },
+      { value: "outside_eu", label: "Yes, some outside the EU" },
+      DONT_KNOW,
+    ],
+  },
+  {
     field: "scale",
     kind: "single",
     title: "Roughly how many people will it affect?",
@@ -181,9 +231,16 @@ export const UNKNOWN_TODO: Record<FieldKey, string> = {
   data_location: "Ask the vendor where data is stored",
   vendor_trains_on_data: "Ask the vendor whether it trains its AI on your data",
   dpa_signed: "Ask Legal whether an agreement with the vendor about your data is signed",
+  vendor_staff_access: "Ask the vendor whether its staff can read what you put in",
+  retention: "Ask the vendor how long it keeps your data",
+  vendor_jurisdiction: "Find out which country's law the vendor is under",
+  subprocessors: "Ask the vendor which other companies handle your data",
   scale: "Estimate how many people it affects",
   human_override: "Find out whether a person can check and override the output",
 };
+
+/** The step-by-step form stays short; vendor details show up in the check screen and the data card. */
+export const WIZARD_QUESTIONS = QUESTIONS.filter((q) => !q.vendorDetail);
 
 export function questionFor(field: FieldKey): Question | undefined {
   return QUESTIONS.find((q) => q.field === field);

@@ -10,10 +10,13 @@ import {
   FIELD_KEYS,
   HUMAN_OVERRIDES,
   INVOLVEMENTS,
+  JURISDICTIONS,
   ORG_TYPES,
   PUBLIC_INTERACTIONS,
   PURPOSES,
+  RETENTIONS,
   SCALES,
+  SUBPROCESSORS,
   VENDOR_TRAINING,
   YES_NO_UNKNOWN,
   answersSchema,
@@ -28,11 +31,16 @@ export type TranslateResult =
 
 // The model only turns the description into fields. It never names a law, a risk class or advice:
 // those come from the rule files alone.
-const INSTRUCTIONS = `You turn a description of how an organisation wants to use an AI tool into structured fields.
+const INSTRUCTIONS = `You turn a description of how an organisation wants to use an AI tool, and optionally an excerpt from the vendor's own documents, into structured fields.
 Rules:
 - Only fill a field when the text clearly supports it. Otherwise use "unknown" (or an empty list). Never guess.
 - For every field you fill, add an evidence entry with the field name, the exact words copied from the text that support it, and your confidence from 0 to 1.
-- Quotes must be copied character for character from the text, in its original language.
+- Quotes must be copied character for character from the description or the vendor document, in its original language.
+- vendor_staff_access is "yes" when the vendor's staff may read or review customer content, "no" when the text rules that out.
+- retention is how long the vendor keeps customer content: "not_stored", "up_to_30_days", "up_to_1_year" or "longer" (more than a year, or no stated limit while it says data is kept).
+- vendor_jurisdiction is where the vendor company is legally established: "eu" (EU or EEA), "us" or "other".
+- subprocessors is "none" when the text says no other companies process the data, "eu_only" when all are in the EU or EEA, "outside_eu" when at least one is elsewhere.
+- data_location is where data is stored and processed, not where the vendor company is established.
 - Do not give legal advice, risk levels or law references. Only fill the fields.
 - country is the two-letter code of the country the organisation is in, "non_eu" when it is outside the EU and EEA, and "unknown" unless the text says where the organisation is.
 - tool.name is the product name as written in the text, or an empty string. tool.vendor only if the text names the vendor, otherwise null.`;
@@ -62,6 +70,10 @@ const JSON_SCHEMA = {
     data_location: en(DATA_LOCATIONS),
     vendor_trains_on_data: en(VENDOR_TRAINING),
     dpa_signed: en(YES_NO_UNKNOWN),
+    vendor_staff_access: en(YES_NO_UNKNOWN),
+    retention: en(RETENTIONS),
+    vendor_jurisdiction: en(JURISDICTIONS),
+    subprocessors: en(SUBPROCESSORS),
     scale: en(SCALES),
     human_override: en(HUMAN_OVERRIDES),
     evidence: {
@@ -84,12 +96,13 @@ const outputSchema = answersSchema.extend({
   evidence: z.array(z.object({ field: z.string(), quote: z.string(), confidence: z.number() })),
 });
 
-export async function translateDescriptionText(text: string): Promise<TranslateResult> {
+export async function translateDescriptionText(text: string, vendorText = ""): Promise<TranslateResult> {
+  const content = vendorText ? `DESCRIPTION:\n${text}\n\nVENDOR DOCUMENT:\n${vendorText}` : text;
   try {
     const stream = await streamResponse({
       model: "openai/gpt-6-astra",
       instructions: INSTRUCTIONS,
-      input: [{ role: "user", content: text }],
+      input: [{ role: "user", content }],
       text: {
         format: { type: "json_schema", name: "ai_tool_use", schema: JSON_SCHEMA, strict: true },
       },
@@ -104,7 +117,7 @@ export async function translateDescriptionText(text: string): Promise<TranslateR
       return { ok: false, error: "We couldn't read the description. Please fill in the form instead." };
     }
     const { evidence, ...answers } = parsed.data;
-    return { ok: true, ...validateExtraction(text, answers, evidence) };
+    return { ok: true, ...validateExtraction(text, answers, evidence, vendorText) };
   } catch (error) {
     console.error(error);
     if (error instanceof GatewayError && error.code === "payment_required")

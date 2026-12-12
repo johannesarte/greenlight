@@ -1,12 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { DescribeStep } from "@/components/assessment/DescribeStep";
+import { DescribeStep, type VendorDoc } from "@/components/assessment/DescribeStep";
 import { FormStep, type FormMode } from "@/components/assessment/FormStep";
 import { ResultView } from "@/components/assessment/ResultView";
 import { TrafficLight } from "@/components/assessment/TrafficLight";
 import { guessCountry } from "@/lib/assessment/country";
-import { emptyAnswers, type Answers, type Evidence } from "@/lib/assessment/schema";
+import { emptyAnswers, type Answers, type Evidence, type FieldKey } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
 const TITLE = "Greenlight — Can we use this AI tool?";
@@ -39,6 +39,7 @@ const STEPS: { id: Step; label: string }[] = [
 function Index() {
   const [step, setStep] = useState<Step>("describe");
   const [text, setText] = useState("");
+  const [vendorDoc, setVendorDoc] = useState<VendorDoc | null>(null);
   const [answers, setAnswers] = useState<Answers>(emptyAnswers);
   const [evidence, setEvidence] = useState<Evidence>({});
   const [formMode, setFormMode] = useState<FormMode>("wizard");
@@ -101,6 +102,8 @@ function Index() {
           <DescribeStep
             text={text}
             onTextChange={setText}
+            vendorDoc={vendorDoc}
+            onVendorDocChange={setVendorDoc}
             onRead={(read, readEvidence) => {
               setAnswers(withCountry(read));
               setEvidence(readEvidence);
@@ -120,7 +123,15 @@ function Index() {
             mode={formMode}
             answers={answers}
             evidence={evidence}
-            onChange={setAnswers}
+            onChange={(next) => {
+              // A fact the user changes is their own answer, so its quote no longer applies.
+              setEvidence((old) =>
+                Object.fromEntries(
+                  Object.entries(old).filter(([key]) => next[key as FieldKey] === answers[key as FieldKey]),
+                ),
+              );
+              setAnswers(next);
+            }}
             onBack={() => go("describe")}
             onSubmit={() => go("result")}
           />
@@ -128,12 +139,14 @@ function Index() {
         {step === "result" ? (
           <ResultView
             answers={answers}
+            evidence={evidence}
             onEdit={() => {
               setFormMode("review");
               go("form");
             }}
             onRestart={() => {
               setText("");
+              setVendorDoc(null);
               setAnswers(emptyAnswers());
               setEvidence({});
               go("describe");
