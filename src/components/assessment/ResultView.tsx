@@ -337,7 +337,7 @@ export function ResultView({
                 <p className="mt-4 text-sm text-muted-foreground">Rules you approved from your uploaded policy. Each shows the sentence it came from.</p>
               ) : null}
               {layer === "policy" && policyIds.length > 0 ? (
-                <p className="mt-4 text-sm text-muted-foreground">Exempelkommun’s three preloaded demo rules apply. These are example policies, not your municipality’s actual policy.</p>
+                <p className="mt-4 text-sm text-muted-foreground">Exampletown’s three preloaded demo rules apply. These are example policies, not your municipality’s actual policy.</p>
               ) : null}
               {rules.length > 0 ? (
                 <ul className="mt-3 divide-y">

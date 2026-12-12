@@ -1086,7 +1086,7 @@
       ]
     },
     "light": "red",
-    "obligation": "Exempelkommun does not allow citizen data to go to vendors that train on it.",
+    "obligation": "Exampletown does not allow citizen data to go to vendors that train on it.",
     "fix": "Require an opt-out from training in the contract."
   },
   {
@@ -1153,7 +1153,7 @@
     "id": "POL-APPROVED-VENDORS",
     "pack": "policy",
     "layer": "policy",
-    "law": "Exempelkommun demo policy",
+    "law": "Exampletown demo policy",
     "article": "Internal rule 2",
     "reviewed": "2026-12-12",
     "title": "Use an approved vendor",
@@ -1161,7 +1161,7 @@
       "always": true
     },
     "light": "amber",
-    "obligation": "Confirm that the vendor is on Exempelkommun’s approved list.",
+    "obligation": "Confirm that the vendor is on Exampletown’s approved list.",
     "owner": "Management",
     "effort": "Days"
   }

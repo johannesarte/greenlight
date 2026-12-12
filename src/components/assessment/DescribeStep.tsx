@@ -16,7 +16,7 @@ export type VendorDoc = { name: string; text: string; truncated: boolean };
 const EXAMPLES: { label: string; text: string; vendor?: string }[] = [
   {
     label: "Municipality chatbot",
-    text: "Exempelkommun, a Swedish municipality, wants to procure an AI chatbot for citizen services on its website. Citizens write their names and questions about their cases.",
+    text: "Exampletown, a Swedish municipality, wants to procure an AI chatbot for citizen services on its website. Citizens write their names and questions about their cases.",
     vendor:
       "Sample terms from a made-up vendor. Nordbot Inc. is a Delaware corporation. Customer content is stored and processed in data centres in Ireland. We use conversations to improve our models unless the customer opts out in the admin settings. Authorised Nordbot staff may review conversations flagged for abuse. Conversations are deleted after 30 days. We use sub-processors located in the EU and in the United States.",
   },

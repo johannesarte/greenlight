@@ -22,7 +22,7 @@ const base: Answers = {
 export const DEMOS: { id: string; label: string; description: string; answers: Answers }[] = [
   {
     id: "chatbot", label: "Citizen-service chatbot",
-    description: "Exempelkommun wants to procure an AI chatbot for citizen services.",
+    description: "Exampletown wants to procure an AI chatbot for citizen services.",
     answers: { ...base, org_type: "public_authority", tool: { name: "Citizen chatbot", vendor: "Demo vendor" },
       purposes: ["customer_chat"], affected_groups: ["citizens"], public_interaction: ["chatbot_public"],
       data_categories: ["personal"], data_location: "unknown", vendor_trains_on_data: "yes", dpa_signed: "unknown" },

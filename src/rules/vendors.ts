@@ -14,6 +14,8 @@ const toolSchema = z.object({
     data_location: fact(DATA_LOCATIONS).optional(),
     vendor_trains_on_data: fact(VENDOR_TRAINING).optional(),
   }),
+  /** Pages behind the notes, for a tool whose pages state no fact plainly enough to store. */
+  sources: z.array(z.string().url()).optional(),
   notes: z.array(z.string()),
 });
 export type CatalogTool = z.infer<typeof toolSchema>;

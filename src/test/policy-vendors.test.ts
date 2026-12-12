@@ -61,6 +61,8 @@ describe("known tools and vendor lookup", () => {
   it("finds a known tool by exact name or alias only", () => {
     expect(findCatalogTool("  microsoft copilot ")?.id).toBe("microsoft-copilot");
     expect(findCatalogTool("ChatGPT")?.id).toBe("chatgpt-personal");
+    expect(findCatalogTool("Claude")?.id).toBe("claude-personal");
+    expect(findCatalogTool("Claude Enterprise")?.facts).toMatchObject({ vendor_trains_on_data: { value: "no" }, data_location: { value: "non_eu" } });
     expect(findCatalogTool("ChatGPT-like helper")).toBeUndefined();
     expect(findCatalogTool("")).toBeUndefined();
   });

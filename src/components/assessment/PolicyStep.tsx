@@ -86,7 +86,7 @@ export function PolicyStep({ policy, onChange, onNext, onBack }: {
       </div> : null}
     </div> : <div className="mt-6 border-t pt-5">
       <p className="text-sm font-medium">No policy to hand?</p>
-      <p className="mt-1 text-sm text-muted-foreground">Go on without one, or try the example policy of a made-up municipality, Exempelkommun.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Go on without one, or try the example policy of a made-up municipality, Exampletown.</p>
       <Button type="button" variant={policy.example ? "default" : "outline"} size="sm" className="mt-3" aria-pressed={policy.example}
         onClick={() => onChange({ ...NO_POLICY, example: !policy.example })}>{policy.example ? "Example policy in use" : "Use the example policy"}</Button>
       {policy.example ? <ul className="mt-3 list-disc space-y-1 border-l-4 border-layer-policy pl-8 text-sm text-muted-foreground">

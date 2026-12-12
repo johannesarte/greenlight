@@ -70,7 +70,7 @@ export function ReadingMock() {
     <div ref={ref} className="rounded-3xl border bg-card p-6 shadow-sheet sm:p-8">
       <p className="eyebrow">Your description</p>
       <p className="mt-3 text-muted-foreground">
-        “<span className={mark}>Exempelkommun</span>, a <span className={mark}>Swedish</span>{" "}
+        “<span className={mark}>Exampletown</span>, a <span className={mark}>Swedish</span>{" "}
         municipality, wants an AI chatbot for <span className={mark}>citizen</span> services.
         Citizens write their <span className={mark}>names and questions about their cases</span>.”
       </p>

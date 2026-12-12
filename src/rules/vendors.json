@@ -2,7 +2,12 @@
   {
     "id": "chatgpt-business",
     "name": "ChatGPT Enterprise / Business",
-    "aliases": ["chatgpt enterprise", "chatgpt business", "chatgpt team", "chatgpt edu"],
+    "aliases": [
+      "chatgpt enterprise",
+      "chatgpt business",
+      "chatgpt team",
+      "chatgpt edu"
+    ],
     "vendor": "OpenAI",
     "plan": "Business plans",
     "verified": "2026-12-12",
@@ -14,12 +19,20 @@
         "source_url": "https://openai.com/enterprise-privacy/"
       }
     },
-    "notes": ["Storage in Europe can be chosen for eligible new Enterprise and Edu workspaces. Check which region your workspace uses."]
+    "notes": [
+      "Storage in Europe can be chosen for eligible new Enterprise and Edu workspaces. Check which region your workspace uses."
+    ]
   },
   {
     "id": "chatgpt-personal",
     "name": "ChatGPT Free / Plus / Pro",
-    "aliases": ["chatgpt", "chatgpt free", "chatgpt plus", "chatgpt pro", "chat gpt"],
+    "aliases": [
+      "chatgpt",
+      "chatgpt free",
+      "chatgpt plus",
+      "chatgpt pro",
+      "chat gpt"
+    ],
     "vendor": "OpenAI",
     "plan": "Personal plans",
     "verified": "2026-12-12",
@@ -30,12 +43,74 @@
         "source_url": "https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance"
       }
     },
-    "notes": ["Personal plans are not covered by OpenAI’s data processing addendum for business customers."]
+    "notes": [
+      "Personal plans are not covered by OpenAI’s data processing addendum for business customers."
+    ]
+  },
+  {
+    "id": "claude-commercial",
+    "name": "Claude Team / Enterprise / API",
+    "aliases": [
+      "claude for work",
+      "claude team",
+      "claude enterprise",
+      "claude api",
+      "anthropic api",
+      "claude developer platform"
+    ],
+    "vendor": "Anthropic",
+    "plan": "Commercial plans",
+    "verified": "2026-12-12",
+    "dpa_url": "https://www.anthropic.com/legal/data-processing-addendum",
+    "facts": {
+      "vendor_trains_on_data": {
+        "value": "no",
+        "quote": "Anthropic may not train models on Customer Content from Services.",
+        "source_url": "https://www.anthropic.com/legal/commercial-terms"
+      },
+      "data_location": {
+        "value": "non_eu",
+        "quote": "Note that data is stored in the US.",
+        "source_url": "https://privacy.claude.com/en/articles/7996890-where-are-your-servers-located-do-you-host-your-models-on-eu-servers"
+      }
+    },
+    "notes": [
+      "Anthropic may route traffic through the US, Europe, Asia and Australia by default. The routing location can be chosen on some plans, but storage is in the US."
+    ]
+  },
+  {
+    "id": "claude-personal",
+    "name": "Claude Free / Pro / Max",
+    "aliases": [
+      "claude",
+      "claude free",
+      "claude pro",
+      "claude max",
+      "claude.ai",
+      "anthropic claude"
+    ],
+    "vendor": "Anthropic",
+    "plan": "Personal plans",
+    "verified": "2026-12-12",
+    "sources": [
+      "https://privacy.claude.com/en/articles/10023580-is-my-data-used-for-model-training"
+    ],
+    "facts": {},
+    "notes": [
+      "Chats are used to improve Anthropic’s models when the account’s model improvement setting is on. Check it in the privacy settings.",
+      "Personal plans fall under Anthropic’s consumer terms, not its commercial terms and data processing addendum."
+    ]
   },
   {
     "id": "microsoft-copilot",
     "name": "Microsoft Copilot (Microsoft 365)",
-    "aliases": ["microsoft copilot", "microsoft 365 copilot", "m365 copilot", "copilot", "copilot chat"],
+    "aliases": [
+      "microsoft copilot",
+      "microsoft 365 copilot",
+      "m365 copilot",
+      "copilot",
+      "copilot chat"
+    ],
     "vendor": "Microsoft",
     "plan": "Microsoft 365 commercial",
     "verified": "2026-12-12",
@@ -51,12 +126,20 @@
         "source_url": "https://learn.microsoft.com/en-us/copilot/plan/microsoft-365-copilot-privacy"
       }
     },
-    "notes": ["EU storage applies to tenants set up in the EU or EFTA. Microsoft documents limited transfers outside the EU Data Boundary."]
+    "notes": [
+      "EU storage applies to tenants set up in the EU or EFTA. Microsoft documents limited transfers outside the EU Data Boundary."
+    ]
   },
   {
     "id": "gemini-workspace",
     "name": "Gemini in Google Workspace",
-    "aliases": ["gemini", "google gemini", "gemini for workspace", "gemini for google workspace", "google workspace with gemini"],
+    "aliases": [
+      "gemini",
+      "google gemini",
+      "gemini for workspace",
+      "gemini for google workspace",
+      "google workspace with gemini"
+    ],
     "vendor": "Google",
     "plan": "Google Workspace business editions",
     "verified": "2026-12-12",
@@ -67,12 +150,19 @@
         "source_url": "https://workspace.google.com/security/ai-privacy/"
       }
     },
-    "notes": ["Storage in Europe depends on your Workspace edition and its Data Regions setting. Check with your administrator."]
+    "notes": [
+      "Storage in Europe depends on your Workspace edition and its Data Regions setting. Check with your administrator."
+    ]
   },
   {
     "id": "mistral-le-chat",
     "name": "Mistral Le Chat",
-    "aliases": ["le chat", "mistral", "mistral ai", "mistral chat"],
+    "aliases": [
+      "le chat",
+      "mistral",
+      "mistral ai",
+      "mistral chat"
+    ],
     "vendor": "Mistral AI",
     "plan": "All plans",
     "verified": "2026-12-12",
@@ -84,12 +174,18 @@
         "source_url": "https://help.mistral.ai/en/articles/347629-where-do-you-store-my-data-or-my-organization-s-data"
       }
     },
-    "notes": ["Some features move data outside the EU for a short time. Training on your data is a setting; check it in the privacy settings."]
+    "notes": [
+      "Some features move data outside the EU for a short time. Training on your data is a setting; check it in the privacy settings."
+    ]
   },
   {
     "id": "deepl-pro",
     "name": "DeepL Pro",
-    "aliases": ["deepl", "deepl translator", "deepl write"],
+    "aliases": [
+      "deepl",
+      "deepl translator",
+      "deepl write"
+    ],
     "vendor": "DeepL",
     "plan": "Paid plans",
     "verified": "2026-12-12",
@@ -100,6 +196,8 @@
         "source_url": "https://support.deepl.com/hc/en-us/articles/26380849099932-DeepL-infrastructure-and-data-protection"
       }
     },
-    "notes": ["By default content may be processed in several regions. EU data residency is available on request from DeepL."]
+    "notes": [
+      "By default content may be processed in several regions. EU data residency is available on request from DeepL."
+    ]
   }
 ]

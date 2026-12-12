@@ -120,7 +120,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
           evidence={evidence} vendor={vendor} onRetryVendor={() => checkVendor(true)}
           onDemo={(id) => {
             const demo = DEMOS.find((d) => d.id === id); if (!demo) return;
-            // Demo facts are hand-written, so no vendor search runs for them. The chatbot demo is Exempelkommun's.
+            // Demo facts are hand-written, so no vendor search runs for them. The chatbot demo is Exampletown's.
             wanted.current = vendorKey(demo.answers.tool); setVendor({ status: "none", key: wanted.current, documents: [] });
             setEvidence({}); setAnswers(demo.answers); setCountrySelected(true); setDoneIds([]); setText(demo.description);
             if (policy.name === null) setPolicy({ ...NO_POLICY, example: id === "chatbot" });

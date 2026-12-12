@@ -85,7 +85,7 @@ function VendorPanel({ answers, vendor, onRetry }: { answers: Answers; vendor: V
   const { icon: Icon, word, text } = VENDOR_PANEL[vendor.status];
   const tool = TOOL_CATALOG.find((t) => t.id === vendor.toolId);
   const links = tool
-    ? [...new Set([...VENDOR_FACT_FIELDS.flatMap((f) => tool.facts[f]?.source_url ?? []), ...(tool.dpa_url ? [tool.dpa_url] : [])])].map((url) => ({ url, title: new URL(url).hostname }))
+    ? [...new Set([...VENDOR_FACT_FIELDS.flatMap((f) => tool.facts[f]?.source_url ?? []), ...(tool.dpa_url ? [tool.dpa_url] : []), ...(tool.sources ?? [])])].map((url) => ({ url, title: new URL(url).hostname }))
     : vendor.documents;
   return <div className="mt-5 rounded-lg border p-4" data-testid="vendor-status" role={vendor.status === "looking" ? "status" : undefined}>
     <p className="flex flex-wrap items-center gap-2 font-medium">
