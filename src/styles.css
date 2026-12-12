@@ -193,3 +193,10 @@
     box-shadow: var(--shadow-lift);
   }
 }
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body { font-size: 8pt; line-height: 1.25; background: var(--card); }
+  .decision-brief { font-size: 7.5pt; line-height: 1.25; }
+  .brief-rule { break-inside: avoid; }
+}

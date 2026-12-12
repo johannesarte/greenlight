@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 const TITLE = "About — Greenlight";
 const DESCRIPTION =
-  "Greenlight helps municipalities and companies decide whether they can use an AI tool. The AI only reads; reviewed rules give the answer. Built at Fixathon Lund 2026.";
+  "Greenlight helps municipalities and companies decide whether they can use an AI tool. Hand-written demo rules give the answer; no AI calls are made. Built at Fixathon Lund 2026.";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -23,12 +23,12 @@ export const Route = createFileRoute("/about")({
 
 const PRINCIPLES = [
   {
-    title: "The AI reads, the rules decide",
-    text: "AI turns your description into fields, and every field shows the words it came from. The answer comes only from reviewed rules, so the same facts always give the same answer.",
+    title: "The facts go in, the rules decide",
+    text: "In this demo you fill in the facts or choose a hand-written scenario. A deterministic engine checks hand-written rules. No AI calls or automatic document reading take place.",
   },
   {
     title: "Every rule can be traced",
-    text: "Each rule names its law and article, links to the official text and shows when it was last reviewed.",
+    text: "Each rule names its law and article, links to the official text and shows its draft review date. These demo rules need legal review before real procurement.",
   },
   {
     title: "“Don't know” is an answer",
@@ -99,7 +99,7 @@ function About() {
         </h2>
         <p className="mt-4 text-muted-foreground">
           Every rule in an answer links to its source. Laws and voluntary frameworks are kept apart:
-          only laws can turn the light amber or red.
+          laws and internal policies can make the answer stricter; voluntary frameworks never do.
         </p>
         <ul className="mt-8 divide-y border-y">
           {SOURCES.map((source) => (

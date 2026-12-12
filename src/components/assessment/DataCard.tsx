@@ -1,4 +1,5 @@
 import { Ban, Check, ListChecks } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 import type { DataGuideAnswer } from "@/lib/assessment/engine";
 import { labelFor, questionFor } from "@/lib/assessment/questions";
@@ -73,11 +74,13 @@ export function DataCard({
   evidence,
   guide,
   onEdit,
+  coreOnly = false,
 }: {
   answers: Answers;
   evidence: Evidence;
   guide: DataGuideAnswer[];
   onEdit: () => void;
+  coreOnly?: boolean;
 }) {
   return (
     <section data-testid="data-card" className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
@@ -85,14 +88,14 @@ export function DataCard({
         What the tool does with your data
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        Each fact shows where it comes from: the vendor's text, your description or your own answer.
+        {coreOnly ? "Based on the facts you confirmed. Demo answers are hand-written, not verified vendor statements." : "Each fact shows where it comes from: the vendor's text, your description or your own answer."}
       </p>
 
       <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">
         <div className="min-w-0">
           <h4 className="font-medium">1. What happens to it</h4>
           <ul className="mt-1 divide-y">
-            {USE.map((field) => (
+            {(coreOnly ? USE.filter((f) => f === "vendor_trains_on_data") : USE).map((field) => (
               <Fact key={field} field={field} answers={answers} evidence={evidence} />
             ))}
           </ul>
@@ -100,17 +103,18 @@ export function DataCard({
         <div className="min-w-0">
           <h4 className="font-medium">2. Where it is stored</h4>
           <ul className="mt-1 divide-y">
-            {WHERE.map((field) => (
+            {(coreOnly ? WHERE.filter((f) => f === "data_location") : WHERE).map((field) => (
               <Fact key={field} field={field} answers={answers} evidence={evidence} />
             ))}
           </ul>
-          <button
+          <Button
             type="button"
+            variant="link"
             onClick={onEdit}
             className="mt-3 cursor-pointer text-sm underline underline-offset-2 print:hidden"
           >
             Change these facts
-          </button>
+          </Button>
         </div>
       </div>
 

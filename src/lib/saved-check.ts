@@ -12,7 +12,9 @@ const savedSchema = z.object({
     z.object({ quote: z.string(), confidence: z.number(), source: z.literal("vendor").optional() }),
   ),
   text: z.string(),
-  vendorDoc: z.object({ name: z.string(), text: z.string(), truncated: z.boolean() }).nullable(),
+  vendorDoc: z.object({ name: z.string() }).nullable(),
+  doneIds: z.array(z.string()).default([]),
+  countrySelected: z.boolean().default(false),
   formMode: z.enum(["wizard", "review"]),
   /** Index of the furthest step the user has reached. */
   reached: z.number().int().min(0).max(4),

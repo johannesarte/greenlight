@@ -58,7 +58,7 @@ const CASES: {
   },
 ];
 
-const CYCLE_MS = 6000;
+export const CYCLE_MS = 3500;
 
 /**
  * A faded example answer at the top of the home page, above the headline. Decoration only: hidden from assistive

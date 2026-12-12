@@ -32,8 +32,8 @@ const POINTS = [
     text: "The rules that apply to your case become requirements you can copy straight into the procurement.",
   },
   {
-    title: "The vendor's own words",
-    text: "Upload the vendor's data agreement or privacy policy. The data card shows where data is stored, how long it is kept and who can see it, each fact with the sentence it came from.",
+    title: "Vendor documents stay with you",
+    text: "Select a vendor agreement or privacy policy. This demo stores only its file name in your browser. Fill in the data-handling facts yourself or use a hand-written demo.",
   },
   {
     title: "A decision brief to file",

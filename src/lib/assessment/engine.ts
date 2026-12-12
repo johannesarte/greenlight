@@ -67,30 +67,25 @@ const hasAny = (list: readonly string[], values: readonly string[]) =>
   list.some((v) => values.includes(v));
 
 function riskClassOf(a: Answers): RiskClass {
-  const emotionAtWorkOrSchool =
-    a.purposes.includes("emotion_recognition") &&
-    (hasAny(a.affected_groups, ["staff", "children"]) ||
-      hasAny(a.purposes, ["recruitment", "worker_management", "education_assessment"]));
-  if (a.purposes.includes("social_scoring") || emotionAtWorkOrSchool) return "prohibited";
+  if (hasAny(a.purposes, ["social_scoring", "emotion_recognition"])) return "prohibited";
   if (hasAny(a.purposes, ANNEX_III)) return "high_risk";
   if (hasAny(a.public_interaction, ["chatbot_public", "publishes_generated_content", "deepfake"]))
     return "transparency";
   return "minimal";
 }
 
-function unknownFieldsOf(a: Answers, personalData: string): FieldKey[] {
+function unknownFieldsOf(a: Answers, personalData: string, coreOnly: boolean): FieldKey[] {
   const out: FieldKey[] = [];
-  const single: FieldKey[] = ["country", "org_type", "involvement", "decision_about_people", "scale", "human_override"];
+  const single: FieldKey[] = ["country", "org_type", "decision_about_people", "human_override"];
+  if (!coreOnly) single.push("involvement", "scale");
   // Vendor facts only matter once personal data is, or may be, involved.
-  if (personalData !== "no") single.push(
+  if (coreOnly || personalData !== "no") single.push(
       "data_location",
       "vendor_trains_on_data",
       "dpa_signed",
-      "vendor_staff_access",
-      "retention",
-      "vendor_jurisdiction",
-      "subprocessors",
+
     );
+  if (!coreOnly && personalData !== "no") single.push("vendor_staff_access", "retention", "vendor_jurisdiction", "subprocessors");
   for (const key of single) if (a[key] === "unknown") out.push(key);
   const multi: FieldKey[] = ["purposes", "affected_groups", "public_interaction", "data_categories"];
   for (const key of multi) if (a[key].length === 0) out.push(key);
@@ -113,11 +108,11 @@ function matches(c: Condition, facts: Facts): boolean {
 
 export function assess(
   answers: Answers,
-  options: { policyIds?: readonly string[]; doneIds?: readonly string[]; today?: Date } = {},
+  options: { policyIds?: readonly string[]; doneIds?: readonly string[]; today?: Date; coreOnly?: boolean } = {},
 ): Assessment {
   const policyIds = options.policyIds ?? [];
   const doneIds = options.doneIds ?? [];
-  const today = options.today ?? new Date();
+  const today = options.today ?? new Date("2026-12-12");
   const national =
     answers.country === "SE"
       ? "se"
@@ -150,7 +145,7 @@ export function assess(
       answers.scale === "large",
       hasAny(answers.affected_groups, ["children", "vulnerable"]),
     ].filter(Boolean).length;
-  const unknownFields = unknownFieldsOf(answers, personalData);
+  const unknownFields = unknownFieldsOf(answers, personalData, options.coreOnly ?? false);
 
   const facts: Facts = {
     ...answers,
@@ -174,6 +169,10 @@ export function assess(
   if (answers.purposes.includes("education_assessment") || answers.affected_groups.includes("children"))
     packs.push("schools");
   if (policyIds.length > 0) packs.push("policy");
+
+  const eligible = RULES.filter((rule) => packs.includes(rule.pack) &&
+    (rule.pack !== "policy" || policyIds.includes(rule.id)));
+  facts["has_amber"] = eligible.some((rule) => rule.id !== "REC-PILOT" && rule.then.light === "amber" && matches(rule.when, facts)) ? "yes" : "no";
 
   const fired: FiredRule[] = RULES.filter(
     (rule) =>

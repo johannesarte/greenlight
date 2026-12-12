@@ -57,7 +57,7 @@ describe("rule engine", () => {
     expect(result.packs).toContain("hr");
     expect(ids(result)).toEqual(
       expect.arrayContaining([
-        "AIA-HIGHRISK-DEPLOYER",
+        "AIA-HIGHRISK",
         "GDPR-DPA",
         "GDPR-TRANSFER",
         "GDPR-DPIA",

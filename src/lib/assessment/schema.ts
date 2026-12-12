@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Bump when a field or enum value changes: the form, the AI prompt and the rules change together.
-export const SCHEMA_VERSION = "1.3.0";
+export const SCHEMA_VERSION = "2.0.0";
 
 // EU and EEA member states by ISO code, plus "non_eu" for everything else.
 export const EU_COUNTRIES = [

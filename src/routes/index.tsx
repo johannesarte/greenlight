@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 
 const TITLE = "Greenlight — Can we use this AI tool?";
 const DESCRIPTION =
-  "For municipalities and companies buying AI tools: describe the tool and get a clear green, amber or red answer under the EU AI Act, GDPR and Swedish law, with the steps that turn it into a yes.";
+  "For municipalities and companies buying AI tools: describe the tool and get a clear green, amber or red answer under the EU AI Act, GDPR and available national rules, with the steps that turn it into a yes.";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -36,7 +36,7 @@ const STEPS = [
   {
     n: 2,
     title: "Check",
-    text: "Confirm the facts we read, each shown with the words it came from.",
+    text: "Choose a hand-written demo or fill in and confirm the facts.",
     mock: CheckMock,
   },
   {
@@ -104,7 +104,7 @@ function Landing() {
       <section id="how-it-works" className={cn(section, "scroll-mt-24 pt-24 sm:pt-30")}>
         <Reveal>
           <p className="eyebrow">How it works</p>
-          <h2 className={cn(h2, "mt-3")}>Three steps to an answer</h2>
+          <h2 className={cn(h2, "mt-3")}>From organisation to decision</h2>
           <ol className="mt-10 grid gap-6 md:grid-cols-3">
             {STEPS.map(({ n, title, text, mock: Mock }) => (
               <li key={title} className="card-hover rounded-3xl border bg-card p-6 shadow-sheet">
@@ -124,8 +124,7 @@ function Landing() {
             <p className="eyebrow">How the answer is made</p>
             <h2 className={cn(h2, "mt-3")}>AI never decides</h2>
             <p className="mt-5 max-w-md text-lg text-muted-foreground">
-              The AI only reads your description. Reviewed rules give the answer, with the law
-              behind every line.
+              No AI is called in this demo. Your confirmed facts and hand-written rules give the answer, with a source behind each legal requirement.
             </p>
           </div>
           <ReadingMock />

@@ -9,10 +9,12 @@ export function CountryCombobox({
   id,
   value,
   onChange,
+  allowUnknown = true,
 }: {
   id: string;
   value: Country;
   onChange: (country: Country) => void;
+  allowUnknown?: boolean;
 }) {
   const listId = useId();
   // null while the field shows the chosen country; a string while the user is typing.
@@ -22,9 +24,10 @@ export function CountryCombobox({
   const text = query ?? (value === "unknown" ? "" : COUNTRY_NAMES[value]);
   const needle = (query ?? "").trim().toLowerCase();
   // Names that start with the typed letters come first, then names that contain them.
+  const options = COUNTRY_OPTIONS.filter((o) => allowUnknown || o.value !== "unknown");
   const matches = [
-    ...COUNTRY_OPTIONS.filter((o) => o.label.toLowerCase().startsWith(needle)),
-    ...COUNTRY_OPTIONS.filter(
+    ...options.filter((o) => o.label.toLowerCase().startsWith(needle)),
+    ...options.filter(
       (o) => !o.label.toLowerCase().startsWith(needle) && o.label.toLowerCase().includes(needle),
     ),
   ];
@@ -46,7 +49,7 @@ export function CountryCombobox({
         aria-activedescendant={open && matches[active] ? `${listId}-${matches[active].value}` : undefined}
         autoComplete="off"
         spellCheck={false}
-        placeholder="Start typing, e.g. Sweden"
+        placeholder="Type a country"
         value={text}
         onChange={(e) => {
           setQuery(e.target.value);
