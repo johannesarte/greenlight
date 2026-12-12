@@ -447,6 +447,32 @@
     "effort": "Days"
   },
   {
+    "id": "GDPR-NO-TERMS",
+    "pack": "base",
+    "law": "GDPR",
+    "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+    "law_version": "2016-04-27",
+    "reviewed": "2026-12-12",
+    "article": "Art. 28(1)",
+    "title": "The vendor has published no data terms",
+    "layer": "law",
+    "condition": {
+      "all": [
+        {
+          "field": "vendor_terms",
+          "equals": "not_found"
+        },
+        {
+          "field": "personal_data",
+          "equals": "yes"
+        }
+      ]
+    },
+    "light": "red",
+    "obligation": "No privacy policy or data terms were found for this vendor. You may only use vendors that give sufficient guarantees for personal data, and here there is nothing to rely on.",
+    "fix": "Get the vendor’s privacy policy and data terms in writing, then change this fact on the check screen."
+  },
+  {
     "id": "UNKNOWNS",
     "pack": "base",
     "law": "Missing facts",
@@ -771,6 +797,30 @@
     "obligation": "Before trade secrets or other confidential material goes in, confirm in the contract that the vendor keeps it confidential and does not reuse it.",
     "owner": "Legal",
     "effort": "Days"
+  },
+  {
+    "id": "REC-NO-TERMS",
+    "pack": "base",
+    "law": "Greenlight safety rule",
+    "reviewed": "2026-12-12",
+    "article": "Not a legal requirement",
+    "title": "Unsafe vendor: no published data terms",
+    "layer": "recommendation",
+    "condition": {
+      "all": [
+        {
+          "field": "vendor_terms",
+          "equals": "not_found"
+        },
+        {
+          "field": "personal_data",
+          "not": "yes"
+        }
+      ]
+    },
+    "light": "red",
+    "obligation": "No privacy policy or data terms were found for this vendor, so nobody can say what happens to what you put in. Do not use the tool until that is known.",
+    "fix": "Get the vendor’s privacy policy and data terms in writing, then change this fact on the check screen."
   },
   {
     "id": "REC-PILOT",

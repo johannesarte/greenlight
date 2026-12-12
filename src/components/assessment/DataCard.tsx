@@ -60,8 +60,9 @@ function Fact({
           <p className="mt-0.5 font-medium">{labelFor(field, value)}</p>
           <p className="mt-0.5 text-xs text-muted-foreground">
             {read
-              ? `${read.source === "vendor" ? "From the vendor's text" : "From your description"}: “${read.quote}”`
+              ? `${read.source ? "From the vendor's published terms" : "From your description"}: “${read.quote}”`
               : "Your answer"}
+            {read?.url ? <> · <a href={read.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-foreground">Source</a></> : null}
           </p>
         </>
       )}
@@ -88,7 +89,7 @@ export function DataCard({
         What the tool does with your data
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        {coreOnly ? "Based on the facts you confirmed. Demo answers are hand-written, not verified vendor statements." : "Each fact shows where it comes from: the vendor's text, your description or your own answer."}
+        {coreOnly ? "Based on the facts you confirmed. A fact with a quote comes from the vendor’s own published terms." : "Each fact shows where it comes from: the vendor's text, your description or your own answer."}
       </p>
 
       <div className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2">

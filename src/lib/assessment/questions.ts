@@ -201,6 +201,18 @@ export const QUESTIONS: Question[] = [
     options: [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, DONT_KNOW],
   },
   {
+    field: "vendor_terms",
+    kind: "single",
+    vendorDetail: true,
+    title: "Has the vendor published how it handles your data?",
+    why: "A vendor with no privacy policy or data terms gives you nothing to rely on.",
+    options: [
+      { value: "published", label: "Yes, terms are published" },
+      { value: "not_found", label: "No terms found" },
+      DONT_KNOW,
+    ],
+  },
+  {
     field: "scale",
     kind: "single",
     title: "Roughly how many people will it affect?",
@@ -244,8 +256,32 @@ export const UNKNOWN_TODO: Record<FieldKey, string> = {
   vendor_jurisdiction: "Find out which country's law the vendor is under",
   subprocessors: "Ask the vendor which other companies handle your data",
   gpai_code_signed: "Ask the vendor whether the AI model's maker has signed the EU code of practice",
+  vendor_terms: "Ask the vendor for its privacy policy and data terms",
   scale: "Estimate how many people it affects",
   human_override: "Find out whether a person can check and override the output",
+};
+
+/** On the result, each unknown fact is one plain question, ready to send to the vendor. */
+export const ASK_QUESTION: Record<FieldKey, string> = {
+  country: "Which country is our organisation in?",
+  org_type: "What kind of organisation are we?",
+  involvement: "Do we use the tool as it is, adapt it or build our own?",
+  purposes: "What will the tool be used for?",
+  decision_about_people: "Will the tool make or prepare decisions about people?",
+  affected_groups: "Who is affected by what the tool produces?",
+  public_interaction: "Will the public talk to the tool or see what it makes?",
+  data_categories: "What types of personal data will the tool process?",
+  data_location: "Where is our data stored and processed? Is any of it processed outside the EU?",
+  vendor_trains_on_data: "Do you use our data to train or improve your models? Can we opt out?",
+  dpa_signed: "Can you provide a data processing agreement (GDPR art. 28) for us to sign?",
+  vendor_staff_access: "Can your staff read what we put into the tool?",
+  retention: "How long do you keep our data?",
+  vendor_jurisdiction: "Which country's law is your company under?",
+  subprocessors: "Which other companies handle our data for you, and where are they?",
+  gpai_code_signed: "Has the maker of the AI model signed the EU code of practice for general-purpose AI?",
+  vendor_terms: "Can you send us your privacy policy and data terms?",
+  scale: "Roughly how many people will the tool affect?",
+  human_override: "Can a human always review and override the tool's output?",
 };
 
 /** The step-by-step form stays short; vendor details show up in the check screen and the data card. */

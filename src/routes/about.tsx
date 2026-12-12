@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 const TITLE = "About — Greenlight";
 const DESCRIPTION =
-  "Greenlight helps municipalities and companies decide whether they can use an AI tool. Hand-written demo rules give the answer; no AI calls are made. Built at Fixathon Lund 2026.";
+  "Greenlight helps municipalities and companies decide whether they can use an AI tool. Hand-written rules give the answer; AI only reads your policy and finds vendor terms. Built at Fixathon Lund 2026.";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -24,7 +24,7 @@ export const Route = createFileRoute("/about")({
 const PRINCIPLES = [
   {
     title: "The facts go in, the rules decide",
-    text: "In this demo you fill in the facts or choose a hand-written scenario. A deterministic engine checks hand-written rules. No AI calls or automatic document reading take place.",
+    text: "You confirm the facts. AI only reads: it drafts rules from the policy you upload, each with the sentence it came from, and looks up what an unknown vendor has published. A fact or rule whose quote cannot be found is dropped, and hand-written rules alone decide the answer.",
   },
   {
     title: "Every rule can be traced",

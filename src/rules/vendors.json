@@ -1,0 +1,105 @@
+[
+  {
+    "id": "chatgpt-business",
+    "name": "ChatGPT Enterprise / Business",
+    "aliases": ["chatgpt enterprise", "chatgpt business", "chatgpt team", "chatgpt edu"],
+    "vendor": "OpenAI",
+    "plan": "Business plans",
+    "verified": "2026-12-12",
+    "dpa_url": "https://openai.com/policies/data-processing-addendum/",
+    "facts": {
+      "vendor_trains_on_data": {
+        "value": "no",
+        "quote": "By default, we do not use your business data for training our models.",
+        "source_url": "https://openai.com/enterprise-privacy/"
+      }
+    },
+    "notes": ["Storage in Europe can be chosen for eligible new Enterprise and Edu workspaces. Check which region your workspace uses."]
+  },
+  {
+    "id": "chatgpt-personal",
+    "name": "ChatGPT Free / Plus / Pro",
+    "aliases": ["chatgpt", "chatgpt free", "chatgpt plus", "chatgpt pro", "chat gpt"],
+    "vendor": "OpenAI",
+    "plan": "Personal plans",
+    "verified": "2026-12-12",
+    "facts": {
+      "vendor_trains_on_data": {
+        "value": "opt_out",
+        "quote": "When you use our services for individuals (Free, Plus, Pro), we may use your content to train our models.",
+        "source_url": "https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance"
+      }
+    },
+    "notes": ["Personal plans are not covered by OpenAI’s data processing addendum for business customers."]
+  },
+  {
+    "id": "microsoft-copilot",
+    "name": "Microsoft Copilot (Microsoft 365)",
+    "aliases": ["microsoft copilot", "microsoft 365 copilot", "m365 copilot", "copilot", "copilot chat"],
+    "vendor": "Microsoft",
+    "plan": "Microsoft 365 commercial",
+    "verified": "2026-12-12",
+    "facts": {
+      "vendor_trains_on_data": {
+        "value": "no",
+        "quote": "Prompts, responses, and data accessed through Microsoft Graph aren't used to train foundation LLMs, including those used by Microsoft Copilot.",
+        "source_url": "https://learn.microsoft.com/en-us/copilot/plan/microsoft-365-copilot-privacy"
+      },
+      "data_location": {
+        "value": "eu",
+        "quote": "compliant with our existing privacy, security, and compliance commitments to Microsoft 365 commercial customers, including the General Data Protection Regulation (GDPR) and European Union (EU) Data Boundary",
+        "source_url": "https://learn.microsoft.com/en-us/copilot/plan/microsoft-365-copilot-privacy"
+      }
+    },
+    "notes": ["EU storage applies to tenants set up in the EU or EFTA. Microsoft documents limited transfers outside the EU Data Boundary."]
+  },
+  {
+    "id": "gemini-workspace",
+    "name": "Gemini in Google Workspace",
+    "aliases": ["gemini", "google gemini", "gemini for workspace", "gemini for google workspace", "google workspace with gemini"],
+    "vendor": "Google",
+    "plan": "Google Workspace business editions",
+    "verified": "2026-12-12",
+    "facts": {
+      "vendor_trains_on_data": {
+        "value": "no",
+        "quote": "is not reviewed by humans or otherwise used for generative AI model training outside your domain without permission",
+        "source_url": "https://workspace.google.com/security/ai-privacy/"
+      }
+    },
+    "notes": ["Storage in Europe depends on your Workspace edition and its Data Regions setting. Check with your administrator."]
+  },
+  {
+    "id": "mistral-le-chat",
+    "name": "Mistral Le Chat",
+    "aliases": ["le chat", "mistral", "mistral ai", "mistral chat"],
+    "vendor": "Mistral AI",
+    "plan": "All plans",
+    "verified": "2026-12-12",
+    "dpa_url": "https://legal.mistral.ai/terms/data-processing-addendum/",
+    "facts": {
+      "data_location": {
+        "value": "eu",
+        "quote": "By default, your data is hosted in the European Union.",
+        "source_url": "https://help.mistral.ai/en/articles/347629-where-do-you-store-my-data-or-my-organization-s-data"
+      }
+    },
+    "notes": ["Some features move data outside the EU for a short time. Training on your data is a setting; check it in the privacy settings."]
+  },
+  {
+    "id": "deepl-pro",
+    "name": "DeepL Pro",
+    "aliases": ["deepl", "deepl translator", "deepl write"],
+    "vendor": "DeepL",
+    "plan": "Paid plans",
+    "verified": "2026-12-12",
+    "facts": {
+      "vendor_trains_on_data": {
+        "value": "no",
+        "quote": "is not used for training models outside your account",
+        "source_url": "https://support.deepl.com/hc/en-us/articles/26380849099932-DeepL-infrastructure-and-data-protection"
+      }
+    },
+    "notes": ["By default content may be processed in several regions. EU data residency is available on request from DeepL."]
+  }
+]

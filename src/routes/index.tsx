@@ -124,7 +124,7 @@ function Landing() {
             <p className="eyebrow">How the answer is made</p>
             <h2 className={cn(h2, "mt-3")}>AI never decides</h2>
             <p className="mt-5 max-w-md text-lg text-muted-foreground">
-              No AI is called in this demo. Your confirmed facts and hand-written rules give the answer, with a source behind each legal requirement.
+              AI only reads: it drafts rules from your own policy for you to approve, and finds the vendor’s published terms. Your confirmed facts and hand-written rules give the answer, with a source behind each legal requirement.
             </p>
           </div>
           <ReadingMock />

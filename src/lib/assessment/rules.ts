@@ -29,6 +29,8 @@ export interface Rule {
   law_version?: string;
   reviewed: string;
   title: string;
+  /** Policy rules drafted from an uploaded policy: the exact sentence the rule came from. */
+  quote?: string;
   when: Condition;
   then: {
     light: Light;

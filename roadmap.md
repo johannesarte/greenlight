@@ -3,14 +3,13 @@
 Done
 - Describe → check → decide flow, in English, for municipalities and companies alike
 - Rule engine with EU base (AI Act + GDPR), Sweden, public sector, HR and schools packs, with tests
-- AI reading existed in the earlier version; the current requested demo uses no AI calls.
+- AI reads the uploaded policy and looks up unknown vendors' terms; the description reader is inactive.
 - Country question with national layer (Sweden filled; other EU countries get a not-covered note)
 - Checklist that updates the light when steps are ticked, tender requirements, printable decision brief
 - Data card on the result (what happens to the data, where it is stored, which data may go in), with vendor facts confirmed manually; only document names are stored in the current demo
 
 Later, from the design document (waiting on the user's go-ahead and priorities)
 - The user's and vendor's answers side by side with a conflict turning the field amber
-- Upload the organisation's own policy: AI drafts rules with quotes, an admin approves each (current demo: three fixed example municipality rules)
 - Watching official sources for law changes
 
 Look (12 Dec 2026)
@@ -31,3 +30,17 @@ Current request
 - [x] Remove unnecessary Don’t know choices from organisation and country.
 - [x] Make the app general: EU law for all supported countries, national additions only where covered.
 - [x] Show the law and article at risk directly beside each unmet requirement, with its source link.
+
+Policy upload and known vendors (Johannes, 12 Dec 2026, design-4.pdf)
+- [x] Replace the vendor document step with upload of the organisation's own policy: AI drafts rules with quotes, the user approves each.
+- [x] Catalog of known tools with facts from the vendors' published terms; unknown tools are looked up by AI on the web.
+- [x] Vendor with no published terms found is flagged unsafe and always gives red (user's answer); a failed lookup stays unknown.
+
+Result checklist in two parts (Alexander, 12 Dec 2026)
+- [x] Part 1 "What's left to fix (N)": real actions only, progress bar, owner badge, "Blocks yes"/"Needed" tag, blockers first, "Why?" expander.
+- [x] Part 2 "Questions to ask the vendor (N)": one plain question per unknown fact with inline answer, "Copy email to vendor" modal.
+- [x] Empty state: "Nothing left – you're clear to go".
+
+Open after these two requests
+- Tool catalog (6 tools) and the two "no published terms" rules need a person's review before real use.
+- Vendor lookup fills only data location and training; other vendor facts stay manual.

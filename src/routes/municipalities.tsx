@@ -32,8 +32,8 @@ const POINTS = [
     text: "The rules that apply to your case become requirements you can copy straight into the procurement.",
   },
   {
-    title: "Vendor documents stay with you",
-    text: "Select a vendor agreement or privacy policy. This demo stores only its file name in your browser. Fill in the data-handling facts yourself or use a hand-written demo.",
+    title: "Your own policy, and the vendor’s terms",
+    text: "Upload your AI policy and approve the rules drafted from it. Common tools come with facts from the vendor’s published terms; for any other tool, AI searches for the terms, and a vendor with none is flagged as unsafe.",
   },
   {
     title: "A decision brief to file",

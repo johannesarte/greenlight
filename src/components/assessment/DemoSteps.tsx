@@ -1,5 +1,5 @@
-import { ArrowLeft, ArrowRight, FileText, Pencil, Upload, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, BadgeCheck, CircleHelp, ExternalLink, FileSearch, Pencil, Search, ShieldAlert } from "lucide-react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,15 +7,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { CORE_FIELDS, DEMOS, ORGANISATION_CHOICES } from "@/lib/assessment/demos";
 import { QUESTIONS, labelFor } from "@/lib/assessment/questions";
-import type { Answers, FieldKey } from "@/lib/assessment/schema";
+import type { Answers, Evidence, FieldKey } from "@/lib/assessment/schema";
+import { VENDOR_FACT_FIELDS, findCatalogTool, type VendorCheck, type VendorStatus } from "@/lib/assessment/vendors";
+import { TOOL_CATALOG } from "@/rules/vendors";
 import { cn } from "@/lib/utils";
 import { CountryCombobox } from "./CountryCombobox";
 
-const panel = "rounded-2xl border bg-card p-6 shadow-sheet sm:p-8";
-const heading = "font-display text-2xl font-medium";
+export const panel = "rounded-2xl border bg-card p-6 shadow-sheet sm:p-8";
+export const heading = "font-display text-2xl font-medium";
 type Props = { answers: Answers; onChange: (answers: Answers) => void; onNext: () => void };
 
-function Navigation({ onBack }: { onBack?: () => void }) {
+export function Navigation({ onBack }: { onBack?: () => void }) {
   return <div className="mt-8 flex flex-wrap gap-3 border-t pt-6">
     {onBack ? <Button type="button" variant="ghost" size="lg" onClick={onBack}><ArrowLeft /> Back</Button> : null}
     <Button type="submit" size="lg">Next <ArrowRight /></Button>
@@ -24,7 +26,6 @@ function Navigation({ onBack }: { onBack?: () => void }) {
 
 export function OrganisationStep({ answers, onChange, onNext }: Props) {
   const types = ORGANISATION_CHOICES;
-  const isPublic = answers.country === "SE" && (answers.org_type === "public_authority" || answers.org_type === "other_public");
   return <form className={panel} onSubmit={(e) => { e.preventDefault(); onNext(); }}>
     <h2 className={heading}>Your organisation</h2>
     <Label htmlFor="setup-country" className="mt-6 mb-2 block">Country</Label>
@@ -38,20 +39,13 @@ export function OrganisationStep({ answers, onChange, onNext }: Props) {
         {o.label}
       </Button>)}</div>
     </fieldset>
-    {isPublic ? <div className="mt-6 border-l-4 border-layer-policy pl-4">
-      <p className="font-medium">Exempelkommun <span className="text-xs text-muted-foreground">· demo organisation</span></p>
-      <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-muted-foreground">
-        <li>No citizen data to vendors that train on it.</li>
-        <li>Only approved vendors.</li>
-        <li>The IT manager approves new tools.</li>
-      </ul>
-    </div> : null}
     <p className="mt-6 text-xs text-muted-foreground">EU rules form the common basis. National additions are currently available for Sweden; other countries need a separate national-law check.</p>
     <Navigation />
   </form>;
 }
 
 export function UseCaseStep({ answers, onChange, onNext, onBack, text, onTextChange }: Props & { onBack: () => void; text: string; onTextChange: (text: string) => void }) {
+  const known = findCatalogTool(answers.tool.name);
   return <form className={panel} onSubmit={(e) => { e.preventDefault(); onNext(); }}>
     <h2 className={heading}><label htmlFor="use-case">What do you want to use the AI tool for?</label></h2>
     <Textarea id="use-case" className="mt-5 min-h-40 bg-background text-base" value={text}
@@ -63,53 +57,63 @@ export function UseCaseStep({ answers, onChange, onNext, onBack, text, onTextCha
       <div><Label htmlFor="tool-vendor">Vendor</Label><Input id="tool-vendor" className="mt-2" value={answers.tool.vendor ?? ""}
         onChange={(e) => onChange({ ...answers, tool: { ...answers.tool, vendor: e.target.value || null } })} /></div>
     </div>
-    <Navigation onBack={onBack} />
-  </form>;
-}
-
-export function DocumentsStep({ file, onFileChange, onNext, onBack }: {
-  file: { name: string } | null; onFileChange: (file: { name: string } | null) => void; onNext: () => void; onBack: () => void;
-}) {
-  const input = useRef<HTMLInputElement>(null);
-  const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState("");
-  const select = (picked: File | undefined) => {
-    if (!picked) return;
-    if (!/\.(pdf|docx)$/i.test(picked.name)) { setError("Choose a PDF or Word (.docx) document."); return; }
-    setError(""); onFileChange({ name: picked.name });
-  };
-  return <form className={panel} onSubmit={(e) => { e.preventDefault(); onNext(); }}>
-    <h2 className={heading}>The vendor’s documents</h2>
-    <p className="mt-3 text-sm text-muted-foreground">Add the vendor’s data processing agreement or privacy policy.</p>
-    <div className={cn("mt-6 flex min-h-48 flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-6 text-center", dragging && "border-primary bg-accent")}
-      onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); select(e.dataTransfer.files[0]); }}>
-      <Upload className="size-7 text-muted-foreground" aria-hidden />
-      <p className="text-sm">PDF or Word document</p>
-      <Button type="button" variant="outline" onClick={() => input.current?.click()}><Upload /> Choose document</Button>
-      <input ref={input} type="file" accept=".pdf,.docx" className="sr-only" aria-label="Vendor document"
-        onChange={(e) => { select(e.target.files?.[0]); e.target.value = ""; }} />
+    <div className="mt-5">
+      <p className="text-sm text-muted-foreground">Known tools. Their data terms are already on file:</p>
+      <div className="mt-2 flex flex-wrap gap-2">{TOOL_CATALOG.map((tool) => <Button key={tool.id} type="button" size="sm"
+        variant={known?.id === tool.id ? "default" : "outline"} aria-pressed={known?.id === tool.id}
+        onClick={() => onChange({ ...answers, tool: { name: tool.name, vendor: tool.vendor } })}>{tool.name}</Button>)}</div>
+      <p className="mt-3 text-xs text-muted-foreground" data-testid="tool-hint">{known
+        ? `${known.name} is a known tool. Its facts come from ${known.vendor}’s published terms, read on ${known.verified}.`
+        : answers.tool.name.trim()
+          ? "Not a known tool. When you go on, AI searches for the vendor’s published terms. If none are found, the vendor is flagged as unsafe."
+          : "Any other tool works too: AI then searches for the vendor’s published terms."}</p>
     </div>
-    {file ? <div className="mt-4 flex items-center gap-3 text-sm"><FileText className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1 break-words">{file.name}</span>
-      <Button type="button" size="icon" variant="ghost" aria-label="Remove document" onClick={() => onFileChange(null)}><X /></Button>
-    </div> : null}
-    {error ? <p role="alert" className="mt-3 text-sm text-destructive">{error}</p> : null}
-    <p className="mt-4 text-xs text-muted-foreground">Demo: only the file name is saved in this browser. The document is not uploaded or read.</p>
     <Navigation onBack={onBack} />
   </form>;
 }
 
-export function DemoReviewStep({ answers, onChange, onNext, onBack, onDemo }: Props & { onBack: () => void; onDemo: (id: string) => void }) {
+const VENDOR_PANEL: Record<Exclude<VendorStatus, "none">, { icon: typeof Search; word: string; text: string }> = {
+  catalog: { icon: BadgeCheck, word: "Known tool", text: "The facts marked with a quote come from the vendor’s published terms in our tool list." },
+  looking: { icon: Search, word: "Searching", text: "AI is looking for the vendor’s published privacy policy and data terms…" },
+  found: { icon: FileSearch, word: "Terms found", text: "AI found the vendor’s published terms. A fact is filled in only when its quote was found on the vendor’s page. Check them." },
+  unsafe: { icon: ShieldAlert, word: "Unsafe", text: "No published privacy policy or data terms were found for this vendor. This stops the tool until you have them in writing." },
+  unknown: { icon: CircleHelp, word: "Unknown", text: "The vendor’s terms could not be checked. The vendor facts stay as “Don’t know” until you fill them in." },
+};
+
+function VendorPanel({ answers, vendor, onRetry }: { answers: Answers; vendor: VendorCheck; onRetry: () => void }) {
+  if (vendor.status === "none") return <p className="mt-5 text-sm text-muted-foreground" data-testid="vendor-status">No tool name given, so the vendor’s terms were not checked.</p>;
+  const { icon: Icon, word, text } = VENDOR_PANEL[vendor.status];
+  const tool = TOOL_CATALOG.find((t) => t.id === vendor.toolId);
+  const links = tool
+    ? [...new Set([...VENDOR_FACT_FIELDS.flatMap((f) => tool.facts[f]?.source_url ?? []), ...(tool.dpa_url ? [tool.dpa_url] : [])])].map((url) => ({ url, title: new URL(url).hostname }))
+    : vendor.documents;
+  return <div className="mt-5 rounded-lg border p-4" data-testid="vendor-status" role={vendor.status === "looking" ? "status" : undefined}>
+    <p className="flex flex-wrap items-center gap-2 font-medium">
+      <Icon className={cn("size-5 shrink-0", vendor.status === "looking" && "animate-pulse motion-reduce:animate-none")} aria-hidden />
+      <span>{word}: {answers.tool.name}{answers.tool.vendor ? ` · ${answers.tool.vendor}` : ""}</span>
+    </p>
+    <p className="mt-1 text-sm text-muted-foreground">{text}{tool ? ` Read on ${tool.verified}.` : ""}</p>
+    {tool?.notes.length ? <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">{tool.notes.map((note) => <li key={note}>{note}</li>)}</ul> : null}
+    {links.length ? <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{links.map((doc) => <li key={doc.url}>
+      <a href={doc.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline underline-offset-2">{doc.title} <ExternalLink className="size-3" aria-hidden /></a>
+    </li>)}</ul> : null}
+    {vendor.status === "unknown" || vendor.status === "unsafe" ? <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}><Search /> Search again</Button> : null}
+  </div>;
+}
+
+export function DemoReviewStep({ answers, onChange, onNext, onBack, onDemo, evidence, vendor, onRetryVendor }: Props & {
+  onBack: () => void; onDemo: (id: string) => void; evidence: Evidence; vendor: VendorCheck; onRetryVendor: () => void;
+}) {
   const [editing, setEditing] = useState<FieldKey | null>(null);
   return <section className={panel}>
     <h2 className={heading}>Check the facts</h2>
-    <p className="mt-2 text-sm text-muted-foreground">Confirm your answers or fill in a demo. Unknown facts become things to find out.</p>
+    <p className="mt-2 text-sm text-muted-foreground">Confirm the facts or fill in a demo. Each “Don’t know” becomes a question to ask the vendor.</p>
     <div className="mt-6 border-y py-5">
       <p className="mb-3 text-sm font-medium">Fill in a demo</p>
       <div className="flex flex-wrap gap-2">{DEMOS.map((demo) => <Button key={demo.id} variant="outline" onClick={() => onDemo(demo.id)}>{demo.label}</Button>)}</div>
       <p className="mt-3 text-xs text-muted-foreground">Demo scenarios replace the organisation and facts. All demo answers are hand-written.</p>
     </div>
+    <VendorPanel answers={answers} vendor={vendor} onRetry={onRetryVendor} />
     <div className="mt-5">
       <Label htmlFor="review-country" className="mb-2 block">Country</Label>
       <CountryCombobox id="review-country" allowUnknown={false} value={answers.country} onChange={(country) => onChange({ ...answers, country })} />
@@ -124,6 +128,8 @@ export function DemoReviewStep({ answers, onChange, onNext, onBack, onDemo }: Pr
         <div className="flex items-start justify-between gap-3"><div className="min-w-0">
           <p className="text-sm text-muted-foreground">{q.title}</p>
           <div className="mt-2 flex flex-wrap gap-2">{values.length ? values.map((value) => <span key={value} className="rounded-full border bg-secondary px-3 py-1 text-sm">{labelFor(field, value)}</span>) : <span className="rounded-full border border-dashed px-3 py-1 text-sm">Don’t know</span>}</div>
+          {evidence[field] && values.length ? <p className="mt-2 text-xs text-muted-foreground">“{evidence[field].quote}”{evidence[field].url
+            ? <> · <a href={evidence[field].url} target="_blank" rel="noreferrer" className="underline underline-offset-2">Vendor’s page</a></> : null}</p> : null}
         </div><Button size="sm" variant="ghost" aria-expanded={open} aria-label={`Change: ${q.title}`} onClick={() => setEditing(open ? null : field)}><Pencil /> {open ? "Done" : "Change"}</Button></div>
         {open ? <div className="mt-4 flex flex-wrap gap-2">{[...q.options.filter((o) => o.value !== "unknown"), ...(field === "org_type" ? [] : [{value: "unknown", label: "Don’t know"}])].map((o) => <Button key={o.value} size="sm" variant={values.includes(o.value) ? "default" : "outline"}
           aria-pressed={values.includes(o.value) || (o.value === "unknown" && values.length === 0)}

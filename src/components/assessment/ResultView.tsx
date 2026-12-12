@@ -13,15 +13,14 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { assess, canTick, type FiredRule } from "@/lib/assessment/engine";
-import { UNKNOWN_TODO } from "@/lib/assessment/questions";
-import { type Layer, type Light, type PackId } from "@/lib/assessment/rules";
+import { assess, type FiredRule } from "@/lib/assessment/engine";
+import { type Layer, type Light, type PackId, type Rule } from "@/lib/assessment/rules";
 import { SCHEMA_VERSION, type Answers, type Evidence } from "@/lib/assessment/schema";
 import { cn } from "@/lib/utils";
 
 import { DataCard } from "./DataCard";
 import { DecisionBrief } from "./DecisionBrief";
+import { NextSteps } from "./NextSteps";
 import { TrafficLight } from "./TrafficLight";
 
 const VERDICT: Record<Light, { word: string; icon: typeof Check; text: string; tone: string }> = {
@@ -34,7 +33,7 @@ const VERDICT: Record<Light, { word: string; icon: typeof Check; text: string; t
   amber: {
     word: "Go after steps",
     icon: ListChecks,
-    text: "You can use it once the steps below are done. Tick them off as you go.",
+    text: "You can use it once everything below is fixed and answered.",
     tone: "bg-signal-amber-soft border-signal-amber/50",
   },
   red: {
@@ -137,8 +136,9 @@ function Why({ rule }: { rule: FiredRule }) {
               Readable version <ExternalLink className="size-3" />
             </a>
           ) : null}
-          <span>Reviewed {rule.reviewed}</span>
+          <span>{rule.quote ? "Approved" : "Reviewed"} {rule.reviewed}</span>
         </p>
+        {rule.quote ? <p className="mt-1 text-xs text-muted-foreground">From your policy: “{rule.quote}”</p> : null}
         {rule.stale ? (
           <p className="mt-1 text-xs text-signal-amber-ink">
             This rule was last reviewed more than six months ago. Check the official text.
@@ -163,45 +163,29 @@ function Tags({ rule }: { rule: FiredRule }) {
   );
 }
 
-function RequirementReference({ rule }: { rule: FiredRule }) {
-  return (
-    <div className="mt-2 text-xs text-muted-foreground" data-testid={`requirement-source-${rule.id}`}>
-      <p>
-        <strong className="font-medium text-foreground">
-          {rule.layer === "law" ? rule.done ? "Legal reference: " : "If unmet, compliance is at risk under: " : rule.layer === "policy" ? "Internal policy, not a law: " : "Recommendation, not a legal requirement: "}
-        </strong>
-        {rule.law} · {rule.article}
-      </p>
-      <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-        {rule.source_url ? <a href={rule.source_url} target="_blank" rel="noreferrer"
-          className="inline-flex items-center gap-1 underline underline-offset-2 hover:text-foreground">
-          {rule.layer === "law" ? "Read the law" : "Read the source"} <ExternalLink className="size-3" aria-hidden />
-        </a> : null}
-        <span>{rule.id} · Reviewed: {rule.reviewed}</span>
-      </p>
-    </div>
-  );
-}
-
 export function ResultView({
   answers,
   evidence,
   onEdit,
   onRestart,
-  policyIds, doneIds, onDoneChange,
+  policyIds, policyRules, doneIds, onDoneChange, onAnswer,
 }: {
   answers: Answers;
   evidence: Evidence;
   onEdit: () => void;
   onRestart: () => void;
   policyIds: readonly string[];
+  /** Rules the user approved from their own uploaded policy. */
+  policyRules: readonly Rule[];
+  /** A fact answered from the result itself; ticks are kept. */
+  onAnswer: (answers: Answers) => void;
   doneIds: string[];
   onDoneChange: (ids: string[]) => void;
 }) {
   const [whyOpen, setWhyOpen] = useState(false);
   const result = useMemo(
-    () => assess(answers, { policyIds, doneIds, coreOnly: true }),
-    [answers, policyIds, doneIds],
+    () => assess(answers, { policyIds, policyRules, doneIds, coreOnly: true }),
+    [answers, policyIds, policyRules, doneIds],
   );
   const verdict = VERDICT[result.light];
   const Icon = verdict.icon;
@@ -213,8 +197,6 @@ export function ResultView({
         ? "No, not as described"
         : `Yes, after ${n} ${n === 1 ? "step" : "steps"}`;
   const toolName = answers.tool.name.trim() || "this tool";
-  const stops = result.fired.filter((r) => r.then.light === "red");
-  const steps = result.fired.filter(canTick);
   const tender = result.packs.includes("public_sector")
     ? result.fired.flatMap((r) => (r.then.tender ? [r.then.tender] : []))
     : [];
@@ -254,71 +236,7 @@ export function ResultView({
         </div>
       </section>
 
-      {stops.length + steps.length + result.unknownFields.length > 0 ? (
-        <section className="rounded-2xl border bg-card p-6 shadow-sheet sm:p-8">
-          <h3 className="font-display text-xl font-medium tracking-tight">
-            What is missing for a yes
-          </h3>
-          <ul className="mt-4 space-y-4">
-            {stops.map((rule) => (
-              <li key={rule.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-                <Ban className="mt-0.5 size-5 text-signal-red" aria-hidden />
-                <div className="min-w-0">
-                  <p className="font-medium">Stop: {rule.title}</p>
-                  <p className="mt-0.5 text-sm">{rule.then.obligation}</p>
-                  <RequirementReference rule={rule} />
-                  {rule.then.fix ? (
-                    <p className="mt-1 text-sm">
-                      <strong className="font-medium">What would change this:</strong>{" "}
-                      {rule.then.fix}
-                    </p>
-                  ) : null}
-                </div>
-              </li>
-            ))}
-            {result.unknownFields.map((field) => (
-              <li key={field} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-                <span className="mt-0.5 flex size-5 items-center justify-center rounded-sm border border-dashed border-signal-amber-ink text-xs text-signal-amber-ink">
-                  ?
-                </span>
-                <div className="min-w-0">
-                  <p className="font-medium">{UNKNOWN_TODO[field]}</p>
-                  <button
-                    type="button"
-                    onClick={onEdit}
-                    className="cursor-pointer text-sm underline underline-offset-2 print:hidden"
-                  >
-                    Fill it in when you know
-                  </button>
-                </div>
-              </li>
-            ))}
-            {steps.map((rule) => (
-              <li key={rule.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-3">
-                <Checkbox
-                  id={`step-${rule.id}`}
-                  className="mt-0.5 size-5"
-                  checked={rule.done}
-                  onCheckedChange={(on) =>
-                    onDoneChange(on === true ? [...doneIds, rule.id] : doneIds.filter((id) => id !== rule.id))
-                  }
-                />
-                <div className={cn("min-w-0", rule.done && "text-muted-foreground")}>
-                  <label
-                    htmlFor={`step-${rule.id}`}
-                    className={cn("cursor-pointer font-medium", rule.done && "line-through")}
-                  >
-                    {rule.title}
-                  </label>
-                  <Tags rule={rule} />
-                  <p className="mt-0.5 text-sm">{rule.then.obligation}</p>
-                  <RequirementReference rule={rule} />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
+      <NextSteps result={result} answers={answers} doneIds={doneIds} onDoneChange={onDoneChange} onAnswer={onAnswer} />
 
       <DataCard answers={answers} evidence={evidence} guide={result.dataGuide} onEdit={onEdit} coreOnly />
 
@@ -414,6 +332,9 @@ export function ResultView({
                     <dd className="font-medium">{result.packs.map((p) => PACK[p]).join(" · ")}</dd>
                   </div>
                 </dl>
+              ) : null}
+              {layer === "policy" && policyRules.length > 0 ? (
+                <p className="mt-4 text-sm text-muted-foreground">Rules you approved from your uploaded policy. Each shows the sentence it came from.</p>
               ) : null}
               {layer === "policy" && policyIds.length > 0 ? (
                 <p className="mt-4 text-sm text-muted-foreground">Exempelkommun’s three preloaded demo rules apply. These are example policies, not your municipality’s actual policy.</p>

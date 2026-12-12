@@ -108,9 +108,21 @@ function matches(c: Condition, facts: Facts): boolean {
 
 export function assess(
   answers: Answers,
-  options: { policyIds?: readonly string[]; doneIds?: readonly string[]; today?: Date; coreOnly?: boolean } = {},
+  options: {
+    policyIds?: readonly string[];
+    /** Rules approved from the organisation's own uploaded policy. They can only tighten the result. */
+    policyRules?: readonly Rule[];
+    doneIds?: readonly string[]; today?: Date; coreOnly?: boolean;
+  } = {},
 ): Assessment {
   const policyIds = options.policyIds ?? [];
+  // An uploaded policy can never loosen the answer: green rules are dropped, and every rule is
+  // forced into the policy pack and layer so it cannot pose as law.
+  const ownRules: Rule[] = (options.policyRules ?? [])
+    .filter((rule) => rule.then.light !== "green")
+    .map((rule) => ({ ...rule, pack: "policy", layer: "policy" }));
+  const allRules = [...RULES, ...ownRules];
+  const usesPolicy = (rule: Rule) => rule.pack !== "policy" || policyIds.includes(rule.id) || ownRules.includes(rule);
   const doneIds = options.doneIds ?? [];
   const today = options.today ?? new Date("2026-12-12");
   const national =
@@ -168,18 +180,12 @@ export function assess(
   if (hasAny(answers.purposes, ["recruitment", "worker_management"])) packs.push("hr");
   if (answers.purposes.includes("education_assessment") || answers.affected_groups.includes("children"))
     packs.push("schools");
-  if (policyIds.length > 0) packs.push("policy");
+  if (policyIds.length > 0 || ownRules.length > 0) packs.push("policy");
 
-  const eligible = RULES.filter((rule) => packs.includes(rule.pack) &&
-    (rule.pack !== "policy" || policyIds.includes(rule.id)));
+  const eligible = allRules.filter((rule) => packs.includes(rule.pack) && usesPolicy(rule));
   facts["has_amber"] = eligible.some((rule) => rule.id !== "REC-PILOT" && rule.then.light === "amber" && matches(rule.when, facts)) ? "yes" : "no";
 
-  const fired: FiredRule[] = RULES.filter(
-    (rule) =>
-      packs.includes(rule.pack) &&
-      (rule.pack !== "policy" || policyIds.includes(rule.id)) &&
-      matches(rule.when, facts),
-  ).map((rule) => ({
+  const fired: FiredRule[] = eligible.filter((rule) => matches(rule.when, facts)).map((rule) => ({
     ...rule,
     stale: today.getTime() - new Date(rule.reviewed).getTime() > STALE_AFTER_MS,
     done: canTick(rule) && doneIds.includes(rule.id),

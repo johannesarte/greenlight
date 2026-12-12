@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 // Bump when a field or enum value changes: the form, the AI prompt and the rules change together.
-export const SCHEMA_VERSION = "2.0.0";
+export const SCHEMA_VERSION = "2.1.0";
 
 // EU and EEA member states by ISO code, plus "non_eu" for everything else.
 export const EU_COUNTRIES = [
@@ -54,6 +54,8 @@ export const SCALES = ["small", "medium", "large", "unknown"] as const;
 export const RETENTIONS = ["not_stored", "up_to_30_days", "up_to_1_year", "longer", "unknown"] as const;
 export const JURISDICTIONS = ["eu", "us", "other", "unknown"] as const;
 export const SUBPROCESSORS = ["none", "eu_only", "outside_eu", "unknown"] as const;
+// Whether the vendor publishes a privacy policy or data terms at all: from the tool catalog, a web lookup or the user.
+export const VENDOR_TERMS = ["published", "not_found", "unknown"] as const;
 export const HUMAN_OVERRIDES = ["always", "sometimes", "never", "unknown"] as const;
 
 export const answersSchema = z.object({
@@ -74,6 +76,7 @@ export const answersSchema = z.object({
   vendor_jurisdiction: z.enum(JURISDICTIONS),
   subprocessors: z.enum(SUBPROCESSORS),
   gpai_code_signed: z.enum(YES_NO_UNKNOWN),
+  vendor_terms: z.enum(VENDOR_TERMS),
   scale: z.enum(SCALES),
   human_override: z.enum(HUMAN_OVERRIDES),
 });
@@ -98,12 +101,17 @@ export const FIELD_KEYS = [
   "vendor_jurisdiction",
   "subprocessors",
   "gpai_code_signed",
+  "vendor_terms",
   "scale",
   "human_override",
 ] as const satisfies readonly FieldKey[];
 
-/** `source` is set when the quote comes from the vendor's text instead of the user's description. */
-export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: number; source?: "vendor" }>>;
+/**
+ * `source` is set when the quote does not come from the user's description: "vendor" for vendor text
+ * the user supplied, "catalog" for the reviewed tool catalog, "web" for a page found by the lookup.
+ */
+export type EvidenceSource = "vendor" | "catalog" | "web";
+export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: number; source?: EvidenceSource; url?: string }>>;
 
 export function emptyAnswers(): Answers {
   return {
@@ -124,6 +132,7 @@ export function emptyAnswers(): Answers {
     vendor_jurisdiction: "unknown",
     subprocessors: "unknown",
     gpai_code_signed: "unknown",
+    vendor_terms: "unknown",
     scale: "unknown",
     human_override: "unknown",
   };

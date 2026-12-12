@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { DEMOS, MUNICIPAL_POLICY_IDS, initialDemoAnswers, ORGANISATION_CHOICES, demoPolicyIds } from "@/lib/assessment/demos";
+import { DEMOS, MUNICIPAL_POLICY_IDS, initialDemoAnswers, ORGANISATION_CHOICES } from "@/lib/assessment/demos";
+import { NO_VENDOR } from "@/lib/assessment/vendors";
+import { NO_POLICY } from "@/lib/saved-check";
 import { assess } from "@/lib/assessment/engine";
 import { emptyAnswers, type Answers } from "@/lib/assessment/schema";
 import { CYCLE_MS } from "@/components/assessment/ExamplePreview";
@@ -103,13 +105,11 @@ describe("Greenlight hand-written demo rules", () => {
     const demo = DEMOS.find((d) => d.id === "writing"); if (!demo) throw new Error("Missing scenario C");
     expect(run(demo.answers).light).toBe("green");
   });
-  it("saves answers, the document name, reached steps and confirmations in the browser", () => {
-    saveCheck({ answers: safe, text: "Write a press release", vendorDoc: { name: "vendor.pdf" }, evidence: {}, formMode: "review", reached: 4, doneIds: ["GDPR-DPA"], countrySelected: true });
-    expect(loadCheck()).toMatchObject({ answers: safe, text: "Write a press release", vendorDoc: { name: "vendor.pdf" }, reached: 4, doneIds: ["GDPR-DPA"], countrySelected: true });
-  });
-  it("the Swedish example policy is not applied to public bodies in other countries", () => {
-    expect(demoPolicyIds({ ...safe, country: "DE", org_type: "public_authority" })).toEqual([]);
-    expect(demoPolicyIds({ ...safe, country: "SE", org_type: "public_authority" })).toEqual(MUNICIPAL_POLICY_IDS);
+  it("saves answers, the policy drafts, the vendor check, reached steps and confirmations in the browser", () => {
+    const policy = { ...NO_POLICY, name: "policy.pdf" };
+    const vendor = { ...NO_VENDOR, status: "unsafe" as const, key: "x|y" };
+    saveCheck({ answers: safe, text: "Write a press release", policy, vendor, evidence: {}, formMode: "review", reached: 4, doneIds: ["GDPR-DPA"], countrySelected: true });
+    expect(loadCheck()).toMatchObject({ answers: safe, text: "Write a press release", policy, vendor, reached: 4, doneIds: ["GDPR-DPA"], countrySelected: true });
   });
   it("organisation choices contain only known organisation types", () => {
     expect(ORGANISATION_CHOICES.map((o) => o.value)).toEqual(["public_authority", "company", "startup"]);
