@@ -1,0 +1,594 @@
+// Rules are data, not code: each one names its law, article, official source and the date a
+// person last reviewed it. The engine (engine.ts) only matches conditions; it holds no law.
+
+export type Light = "green" | "amber" | "red";
+export type Layer = "law" | "advice" | "policy";
+export type PackId = "base" | "public_sector" | "hr" | "schools" | "policy";
+export type Owner = "Legal" | "IT" | "HR" | "Management";
+export type Effort = "Hours" | "Days" | "Weeks";
+
+export type Condition =
+  | { always: true }
+  | { all: Condition[] }
+  | { any: Condition[] }
+  | { field: string; equals: string }
+  | { field: string; not: string }
+  | { field: string; contains_any: string[] }
+  | { field: string; gte: number };
+
+export interface Rule {
+  id: string;
+  pack: PackId;
+  layer: Layer;
+  law: string;
+  article: string;
+  source_url?: string;
+  law_version?: string;
+  reviewed: string;
+  title: string;
+  when: Condition;
+  then: {
+    light: Light;
+    obligation: string;
+    owner?: Owner;
+    effort?: Effort;
+    /** For red rules: the change that would turn the light amber. */
+    fix?: string;
+  };
+}
+
+const AI_ACT = {
+  law: "EU AI Act",
+  source_url: "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+  law_version: "2026-07-27 (as amended by Regulation (EU) 2026/1744)",
+  reviewed: "2026-12-12",
+};
+const GDPR = {
+  law: "GDPR",
+  source_url: "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+  law_version: "2016-04-27",
+  reviewed: "2026-12-12",
+};
+const ADVICE = { law: "Good practice", reviewed: "2026-12-12" };
+const POLICY = { law: "Your policy", reviewed: "2026-12-12" };
+
+const personal: Condition = { field: "personal_data", equals: "yes" };
+const highRisk: Condition = { field: "risk_class", equals: "high_risk" };
+const sensitive: Condition = {
+  field: "data_categories",
+  contains_any: ["special_category", "biometric", "criminal"],
+};
+
+export const RULES: Rule[] = [
+  // ---------- Base pack: AI Act ----------
+  {
+    id: "AIA-PROHIBITED",
+    pack: "base",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 5",
+    title: "Prohibited AI practice",
+    when: { field: "risk_class", equals: "prohibited" },
+    then: {
+      light: "red",
+      obligation:
+        "Do not use the tool for this purpose. Social scoring, and emotion recognition at work or in education, are banned in the EU.",
+      fix: "Drop the banned purpose. The same tool may be acceptable for a different, permitted use.",
+    },
+  },
+  {
+    id: "AIA-PROVIDER",
+    pack: "base",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 16, 25",
+    title: "You may count as a provider",
+    when: { field: "role", equals: "provider" },
+    then: {
+      light: "amber",
+      obligation:
+        "Building an AI system, or putting your own name on one, can make you a provider with heavier duties than a buyer. Get expert legal help before going further.",
+      owner: "Legal",
+      effort: "Weeks",
+    },
+  },
+  {
+    id: "AIA-HIGHRISK-DEPLOYER",
+    pack: "base",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 26, Annex III",
+    title: "High-risk use: deployer duties",
+    when: { all: [highRisk, { field: "role", not: "provider" }] },
+    then: {
+      light: "amber",
+      obligation:
+        "This purpose is listed as high-risk. Follow the vendor's instructions for use, appoint a trained person to oversee it, keep the logs for at least 6 months and tell staff and affected people that it is used. These duties apply from 2 December 2027.",
+      owner: "Legal",
+      effort: "Weeks",
+    },
+  },
+  {
+    id: "AIA-FRIA",
+    pack: "base",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 27",
+    title: "Fundamental rights impact assessment",
+    when: {
+      all: [
+        highRisk,
+        {
+          any: [
+            { field: "is_public", equals: "yes" },
+            { field: "purposes", contains_any: ["credit_scoring", "insurance_pricing"] },
+          ],
+        },
+      ],
+    },
+    then: {
+      light: "amber",
+      obligation:
+        "Carry out a fundamental rights impact assessment before first use and notify the market surveillance authority of the result.",
+      owner: "Legal",
+      effort: "Weeks",
+    },
+  },
+  {
+    id: "AIA-TRANSPARENCY",
+    pack: "base",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 50",
+    title: "Tell people it is AI",
+    when: {
+      field: "public_interaction",
+      contains_any: ["chatbot_public", "publishes_generated_content", "deepfake"],
+    },
+    then: {
+      light: "green",
+      obligation:
+        "Tell people they are talking to an AI, and label AI-generated or manipulated content you publish. This has applied since 2 August 2026.",
+      owner: "IT",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "AIA-LITERACY",
+    pack: "base",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 4",
+    title: "AI training for staff",
+    when: { always: true },
+    then: {
+      light: "green",
+      obligation: "Make sure the people who will use the tool get suitable AI training.",
+      owner: "HR",
+      effort: "Days",
+    },
+  },
+
+  // ---------- Base pack: GDPR ----------
+  {
+    id: "GDPR-DPA",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 28",
+    title: "Data processing agreement",
+    when: { all: [personal, { field: "dpa_signed", not: "yes" }] },
+    then: {
+      light: "amber",
+      obligation:
+        "Sign a data processing agreement with the vendor before any personal data goes in.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
+    id: "GDPR-TRANSFER",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Chapter V (Art. 44–49)",
+    title: "Data leaving the EU",
+    when: { all: [personal, { field: "data_location", not: "eu" }] },
+    then: {
+      light: "amber",
+      obligation:
+        "Check that there is a legal basis for sending personal data outside the EU: the vendor's EU–US Data Privacy Framework certification or standard contractual clauses.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
+    id: "GDPR-SPECIAL",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 9, 10, 35",
+    title: "Sensitive personal data",
+    when: sensitive,
+    then: {
+      light: "amber",
+      obligation:
+        "Sensitive data (health, ethnicity, union membership, biometrics, criminal records) needs a specific legal exception, and a data protection impact assessment is required.",
+      owner: "Legal",
+      effort: "Weeks",
+    },
+  },
+  {
+    id: "GDPR-SPECIAL-NO-DPA",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 9, 28",
+    title: "Sensitive data without an agreement",
+    when: { all: [sensitive, { field: "dpa_signed", equals: "no" }] },
+    then: {
+      light: "red",
+      obligation:
+        "Sensitive personal data must not go into a tool whose vendor has not signed a data processing agreement.",
+      fix: "Sign a data processing agreement first, or keep sensitive data out of the tool.",
+    },
+  },
+  {
+    id: "GDPR-DPIA",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 35",
+    title: "Data protection impact assessment",
+    when: { all: [personal, { field: "dpia_criteria", gte: 2 }] },
+    then: {
+      light: "amber",
+      obligation:
+        "Do a data protection impact assessment (DPIA) before you start. Two or more of the regulators' risk criteria are met; an AI tool counts as new technology, which is one of them.",
+      owner: "Legal",
+      effort: "Weeks",
+    },
+  },
+  {
+    id: "GDPR-ART22",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 22",
+    title: "Fully automated decisions about people",
+    when: {
+      all: [
+        { field: "decision_about_people", equals: "automated" },
+        { field: "human_override", not: "always" },
+      ],
+    },
+    then: {
+      light: "red",
+      obligation:
+        "People have the right not to be subject to a decision made only by a machine when it affects them significantly.",
+      fix: "Make sure a person can always review and override each decision, or confirm a legal basis for automated decisions.",
+    },
+  },
+  {
+    id: "GDPR-ART22-SAFEGUARDS",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 22(3)",
+    title: "Safeguards for automated decisions",
+    when: {
+      all: [
+        { field: "decision_about_people", equals: "automated" },
+        { field: "human_override", equals: "always" },
+      ],
+    },
+    then: {
+      light: "amber",
+      obligation:
+        "Tell affected people that decisions are automated, and give them a simple way to ask for a human review and to contest the outcome.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
+    id: "GDPR-TRAINING",
+    pack: "base",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 5(1)(b), 28",
+    title: "Vendor trains on your data",
+    when: { all: [personal, { field: "vendor_trains_on_data", equals: "yes" }] },
+    then: {
+      light: "amber",
+      obligation:
+        "The vendor reusing personal data to train its models is a new purpose you would have to justify. Opt out, or choose a plan that does not train on your data.",
+      owner: "IT",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "UNKNOWNS",
+    pack: "base",
+    layer: "law",
+    law: "Missing facts",
+    article: "—",
+    reviewed: "2026-12-12",
+    title: "Things you need to find out",
+    when: { field: "unknown_count", gte: 1 },
+    then: {
+      light: "amber",
+      obligation: "The answer cannot be a yes until these facts are known.",
+      owner: "Management",
+      effort: "Hours",
+    },
+  },
+
+  // ---------- Public sector pack (Sweden) ----------
+  {
+    id: "AIA-PUBLIC-REGISTER",
+    pack: "public_sector",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 49(3)",
+    title: "Register the use",
+    when: { all: [highRisk, { field: "org_type", equals: "public_authority" }] },
+    then: {
+      light: "amber",
+      obligation: "Register your use of the high-risk system in the EU database before first use.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
+    id: "FRIA-DPIA-MERGE",
+    pack: "public_sector",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 27(4)",
+    title: "One combined assessment is enough",
+    when: { all: [highRisk, personal, { field: "dpia_criteria", gte: 2 }] },
+    then: {
+      light: "green",
+      obligation:
+        "The fundamental rights impact assessment complements the GDPR DPIA, so you can do both as one combined assessment.",
+      owner: "Legal",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "SE-SECRECY",
+    pack: "public_sector",
+    layer: "law",
+    law: "Swedish Public Access to Information and Secrecy Act (OSL)",
+    article: "SFS 2009:400",
+    source_url:
+      "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/offentlighets--och-sekretesslag-2009400_sfs-2009-400/",
+    law_version: "2009:400",
+    reviewed: "2026-12-12",
+    title: "Secrecy check",
+    when: personal,
+    then: {
+      light: "amber",
+      obligation:
+        "Check whether the information is covered by secrecy before sharing it with the vendor. Giving the vendor access may count as disclosure.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
+    id: "SE-CLASSIFIED",
+    pack: "public_sector",
+    layer: "law",
+    law: "Swedish Protective Security Act",
+    article: "SFS 2018:585",
+    source_url:
+      "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/sakerhetsskyddslag-2018585_sfs-2018-585/",
+    law_version: "2018:585",
+    reviewed: "2026-12-12",
+    title: "Classified information",
+    when: { field: "data_categories", contains_any: ["classified"] },
+    then: {
+      light: "red",
+      obligation:
+        "Classified information is not allowed in a commercial cloud tool without a protective security review.",
+      fix: "Keep classified information out of the tool entirely.",
+    },
+  },
+
+  // ---------- HR pack ----------
+  {
+    id: "HR-WORKER-REPS",
+    pack: "hr",
+    layer: "law",
+    ...AI_ACT,
+    article: "Art. 26(7)",
+    title: "Inform staff and their representatives",
+    when: { field: "purposes", contains_any: ["recruitment", "worker_management"] },
+    then: {
+      light: "amber",
+      obligation:
+        "Before using a high-risk AI system at work, inform the affected workers and their representatives. Tell job applicants that AI is used.",
+      owner: "HR",
+      effort: "Days",
+    },
+  },
+
+  // ---------- Schools pack ----------
+  {
+    id: "SCHOOL-CHILDREN",
+    pack: "schools",
+    layer: "law",
+    ...GDPR,
+    article: "Art. 8, Recital 38",
+    title: "Children's data",
+    when: { all: [personal, { field: "affected_groups", contains_any: ["children"] }] },
+    then: {
+      light: "amber",
+      obligation:
+        "Children's personal data needs extra protection: use as little as possible, explain the use in words a child understands and check whether guardians must consent.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+
+  // ---------- Recommendations (not legally required) ----------
+  {
+    id: "REC-CONFIDENTIAL",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Confidentiality",
+    title: "Secret or classified information",
+    when: {
+      all: [
+        { field: "data_categories", contains_any: ["classified"] },
+        { field: "is_public", not: "yes" },
+      ],
+    },
+    then: {
+      light: "amber",
+      obligation:
+        "Before trade secrets or other confidential material goes in, confirm in the contract that the vendor keeps it confidential and does not reuse it.",
+      owner: "Legal",
+      effort: "Days",
+    },
+  },
+  {
+    id: "REC-PILOT",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Roll-out",
+    title: "Start with a pilot",
+    when: { any: [highRisk, { field: "scale", contains_any: ["medium", "large"] }] },
+    then: {
+      light: "green",
+      obligation:
+        "Pilot with a small group first, on anonymised or test data where possible, before rolling out widely.",
+      owner: "Management",
+      effort: "Weeks",
+    },
+  },
+  {
+    id: "REC-EU-LOCATION",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Data location",
+    title: "Prefer EU data storage",
+    when: { all: [personal, { field: "data_location", not: "eu" }] },
+    then: {
+      light: "green",
+      obligation: "Ask the vendor for a plan that stores and processes data in the EU.",
+      owner: "IT",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "REC-HUMAN-DECIDES",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Human oversight",
+    title: "Keep a person deciding",
+    when: { field: "decision_about_people", equals: "supports_human" },
+    then: {
+      light: "green",
+      obligation:
+        "Have a person make every decision that goes against someone, such as a rejection, rather than accepting the tool's suggestion.",
+      owner: "Management",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "REC-OPT-OUT",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Training on your data",
+    title: "Switch on the opt-out",
+    when: { field: "vendor_trains_on_data", equals: "opt_out" },
+    then: {
+      light: "green",
+      obligation: "Turn on the vendor's opt-out from model training before anyone starts using the tool.",
+      owner: "IT",
+      effort: "Hours",
+    },
+  },
+  {
+    id: "REC-REVIEW-DATE",
+    pack: "base",
+    layer: "advice",
+    ...ADVICE,
+    article: "Follow-up",
+    title: "Set a review date",
+    when: { always: true },
+    then: {
+      light: "green",
+      obligation: "Decide now when you will review this decision again, for example in 12 months.",
+      owner: "Management",
+      effort: "Hours",
+    },
+  },
+
+  // ---------- Internal policy (switchable, can only make the result stricter) ----------
+  {
+    id: "POL-NO-TRAINING",
+    pack: "policy",
+    layer: "policy",
+    ...POLICY,
+    article: "Internal rule",
+    title: "No personal data to vendors that train on it",
+    when: { all: [personal, { field: "vendor_trains_on_data", equals: "yes" }] },
+    then: {
+      light: "red",
+      obligation: "Your policy forbids sending personal data to a vendor that trains its models on it.",
+      fix: "Require an opt-out from training in the contract.",
+    },
+  },
+  {
+    id: "POL-EU-ONLY",
+    pack: "policy",
+    layer: "policy",
+    ...POLICY,
+    article: "Internal rule",
+    title: "Personal data must stay in the EU",
+    when: { all: [personal, { field: "data_location", equals: "non_eu" }] },
+    then: {
+      light: "red",
+      obligation: "Your policy requires personal data to be stored and processed in the EU.",
+      fix: "Choose a plan with EU data storage, or another vendor.",
+    },
+  },
+  {
+    id: "POL-NO-SENSITIVE",
+    pack: "policy",
+    layer: "policy",
+    ...POLICY,
+    article: "Internal rule",
+    title: "No sensitive data in any AI tool",
+    when: sensitive,
+    then: {
+      light: "red",
+      obligation: "Your policy forbids putting sensitive personal data into AI tools.",
+      fix: "Keep sensitive data out of the tool.",
+    },
+  },
+  {
+    id: "POL-IT-APPROVAL",
+    pack: "policy",
+    layer: "policy",
+    ...POLICY,
+    article: "Internal rule",
+    title: "New AI tools need IT approval",
+    when: { always: true },
+    then: {
+      light: "amber",
+      obligation: "Get IT approval before the tool is used.",
+      owner: "IT",
+      effort: "Days",
+    },
+  },
+];
+
+export const POLICY_RULES = RULES.filter((r) => r.pack === "policy");

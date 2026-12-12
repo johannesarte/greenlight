@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All code is TypeScript (TanStack Start); there is no Python service. Why: the hosting runs only this stack.
+- Rules live as data in `src/lib/assessment/rules.ts` (id, pack, layer, law, article, source_url, reviewed, when, then); `engine.ts` only matches conditions and holds no law text. Why: rules must be reviewable and dated.
+- The engine is pure and deterministic (no AI, no I/O) and every rule change gets a case in `src/test/assessment.test.ts`. Why: the result must be explainable and testable.
+- AI appears only in `src/lib/translate.server.ts`, filling the schema in `src/lib/assessment/schema.ts`; its output always passes `validateExtraction` before reaching the engine. Why: catches invented facts.
+- Changing a field or enum means updating schema, questions, AI JSON schema and rules together, and bumping `SCHEMA_VERSION`.

@@ -1,0 +1,100 @@
+import { z } from "zod";
+
+// Bump when a field or enum value changes: the form, the AI prompt and the rules change together.
+export const SCHEMA_VERSION = "1.0.0";
+
+export const ORG_TYPES = ["company", "startup", "public_authority", "other_public", "unknown"] as const;
+export const INVOLVEMENTS = ["use_as_is", "customise", "build", "rebrand", "unknown"] as const;
+export const PURPOSES = [
+  "writing_assist",
+  "customer_chat",
+  "recruitment",
+  "worker_management",
+  "credit_scoring",
+  "insurance_pricing",
+  "education_assessment",
+  "essential_public_services",
+  "law_enforcement",
+  "migration",
+  "justice",
+  "critical_infrastructure",
+  "biometric_id",
+  "emotion_recognition",
+  "social_scoring",
+  "other",
+] as const;
+export const DECISIONS = ["none", "supports_human", "automated", "unknown"] as const;
+export const AFFECTED_GROUPS = ["staff", "customers", "citizens", "children", "vulnerable"] as const;
+export const PUBLIC_INTERACTIONS = [
+  "chatbot_public",
+  "publishes_generated_content",
+  "deepfake",
+  "internal_only",
+] as const;
+export const DATA_CATEGORIES = [
+  "no_personal",
+  "personal",
+  "special_category",
+  "biometric",
+  "criminal",
+  "classified",
+] as const;
+export const DATA_LOCATIONS = ["eu", "non_eu", "unknown"] as const;
+export const VENDOR_TRAINING = ["yes", "no", "opt_out", "unknown"] as const;
+export const YES_NO_UNKNOWN = ["yes", "no", "unknown"] as const;
+export const SCALES = ["small", "medium", "large", "unknown"] as const;
+export const HUMAN_OVERRIDES = ["always", "sometimes", "never", "unknown"] as const;
+
+export const answersSchema = z.object({
+  org_type: z.enum(ORG_TYPES),
+  tool: z.object({ name: z.string(), vendor: z.string().nullable() }),
+  involvement: z.enum(INVOLVEMENTS),
+  purposes: z.array(z.enum(PURPOSES)),
+  decision_about_people: z.enum(DECISIONS),
+  affected_groups: z.array(z.enum(AFFECTED_GROUPS)),
+  public_interaction: z.array(z.enum(PUBLIC_INTERACTIONS)),
+  data_categories: z.array(z.enum(DATA_CATEGORIES)),
+  data_location: z.enum(DATA_LOCATIONS),
+  vendor_trains_on_data: z.enum(VENDOR_TRAINING),
+  dpa_signed: z.enum(YES_NO_UNKNOWN),
+  scale: z.enum(SCALES),
+  human_override: z.enum(HUMAN_OVERRIDES),
+});
+
+export type Answers = z.infer<typeof answersSchema>;
+export type FieldKey = Exclude<keyof Answers, "tool">;
+
+export const FIELD_KEYS = [
+  "org_type",
+  "involvement",
+  "purposes",
+  "decision_about_people",
+  "affected_groups",
+  "public_interaction",
+  "data_categories",
+  "data_location",
+  "vendor_trains_on_data",
+  "dpa_signed",
+  "scale",
+  "human_override",
+] as const satisfies readonly FieldKey[];
+
+export type Evidence = Partial<Record<FieldKey, { quote: string; confidence: number }>>;
+
+export function emptyAnswers(): Answers {
+  return {
+    org_type: "unknown",
+    tool: { name: "", vendor: null },
+    involvement: "unknown",
+    purposes: [],
+    decision_about_people: "unknown",
+    affected_groups: [],
+    public_interaction: [],
+    data_categories: [],
+    data_location: "unknown",
+    vendor_trains_on_data: "unknown",
+    dpa_signed: "unknown",
+    scale: "unknown",
+    human_override: "unknown",
+  };
+}

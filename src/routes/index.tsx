@@ -1,23 +1,133 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+
+import { DescribeStep } from "@/components/assessment/DescribeStep";
+import { FormStep } from "@/components/assessment/FormStep";
+import { ResultView } from "@/components/assessment/ResultView";
+import { TrafficLight } from "@/components/assessment/TrafficLight";
+import { emptyAnswers, type Answers, type Evidence } from "@/lib/assessment/schema";
+import { cn } from "@/lib/utils";
+
+const TITLE = "Greenlight — Can we use this AI tool?";
+const DESCRIPTION =
+  "Describe the AI tool you want to buy or integrate and get a clear green, amber or red answer under the EU AI Act and GDPR, with the steps that turn it into a yes.";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: TITLE },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: TITLE },
+      { property: "og:description", content: DESCRIPTION },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
+type Step = "describe" | "form" | "result";
+const STEPS: { id: Step; label: string }[] = [
+  { id: "describe", label: "Describe" },
+  { id: "form", label: "Check the facts" },
+  { id: "result", label: "Answer" },
+];
+
 function Index() {
+  const [step, setStep] = useState<Step>("describe");
+  const [text, setText] = useState("");
+  const [answers, setAnswers] = useState<Answers>(emptyAnswers);
+  const [evidence, setEvidence] = useState<Evidence>({});
+
+  const go = (next: Step) => {
+    setStep(next);
+    window.scrollTo({ top: 0 });
+  };
+  const current = STEPS.findIndex((s) => s.id === step);
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
+    <div className="min-h-screen">
+      <header className="border-b">
+        <div className="mx-auto flex max-w-3xl items-center gap-3 px-5 py-4">
+          <TrafficLight light="green" size="sm" />
+          <span className="font-display text-lg font-semibold">Greenlight</span>
+          <span className="ml-auto hidden text-sm text-muted-foreground sm:inline">
+            EU AI Act · GDPR
+          </span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-3xl px-5 pb-20 pt-10">
+        <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">
+          Can we use this AI tool?
+        </h1>
+        <p className="mt-3 max-w-prose text-lg text-muted-foreground">
+          For companies buying or integrating AI. A clear green, amber or red, and exactly what is
+          missing for a yes.
+        </p>
+
+        <ol className="mt-8 mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          {STEPS.map((s, i) => (
+            <li
+              key={s.id}
+              aria-current={i === current ? "step" : undefined}
+              className={cn(
+                "flex items-center gap-2",
+                i === current ? "font-medium" : "text-muted-foreground",
+              )}
+            >
+              <span
+                className={cn(
+                  "flex size-6 items-center justify-center rounded-full border font-mono text-xs",
+                  i <= current && "border-primary bg-primary text-primary-foreground",
+                )}
+              >
+                {i + 1}
+              </span>
+              {s.label}
+            </li>
+          ))}
+        </ol>
+
+        {step === "describe" ? (
+          <DescribeStep
+            text={text}
+            onTextChange={setText}
+            onRead={(read, readEvidence) => {
+              setAnswers(read);
+              setEvidence(readEvidence);
+              go("form");
+            }}
+            onSkip={() => {
+              setEvidence({});
+              go("form");
+            }}
+          />
+        ) : null}
+        {step === "form" ? (
+          <FormStep
+            answers={answers}
+            evidence={evidence}
+            onChange={setAnswers}
+            onBack={() => go("describe")}
+            onSubmit={() => go("result")}
+          />
+        ) : null}
+        {step === "result" ? (
+          <ResultView
+            answers={answers}
+            onEdit={() => go("form")}
+            onRestart={() => {
+              setText("");
+              setAnswers(emptyAnswers());
+              setEvidence({});
+              go("describe");
+            }}
+          />
+        ) : null}
+      </main>
     </div>
   );
 }
