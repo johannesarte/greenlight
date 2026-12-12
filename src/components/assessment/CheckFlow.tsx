@@ -144,7 +144,7 @@ export function CheckFlow({ children }: { children?: ReactNode }) {
   return <main className="pb-24 sm:pb-30 print:pb-0">
     <div className={cn("mx-auto max-w-3xl overflow-x-clip px-5 print:max-w-none print:px-0", intro ? "pt-6" : "pt-12 sm:pt-20 print:pt-0")}>
       {intro ? <ExamplePreview paused={typing} leaving={false} /> : null}
-      <h1 className={cn("relative text-center font-display text-[2.75rem] leading-[1.05] font-medium md:text-[4.5rem] print:hidden", intro && "-mt-36 sm:-mt-40")}>
+      <h1 className={cn("relative text-center font-display text-[clamp(1.5rem,8vw,4.25rem)] leading-[1.05] font-medium whitespace-nowrap print:hidden", intro && "-mt-36 sm:-mt-40")}>
         Can we use this AI tool?
       </h1>
       {intro ? <p className="mx-auto mt-6 max-w-2xl text-center text-lg text-muted-foreground">
